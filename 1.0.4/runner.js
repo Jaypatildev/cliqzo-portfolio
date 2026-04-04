@@ -64,7 +64,10 @@ function copyIfExists(src, dest) {
   }
 }
 
-async function runPipeline(projectPath = path.join(__dirname, "test_project")) {
+async function runPipeline(projectPath) {
+  if (!projectPath) {
+    throw new Error("No project path provided. Please upload files or enter a path.");
+  }
   console.log("STARTING FULL SECURITY AUDIT PIPELINE");
 
   const resolvedProjectPath = path.resolve(projectPath);
