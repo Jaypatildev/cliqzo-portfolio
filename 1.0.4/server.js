@@ -6,7 +6,12 @@ const crypto = require("crypto");
 
 const app = express();
 app.use(express.json({ limit: "50mb" }));
-app.use(express.static("public"));
+app.use(express.static("public", { etag: false, lastModified: false }));
+app.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+  res.setHeader("Pragma", "no-cache");
+  next();
+});
 
 
 function generateBasicFix(issue) {

@@ -160,7 +160,7 @@ document.addEventListener("DOMContentLoaded", () => {
           })
         );
 
-        response = await fetch("/scan", {
+        response = await fetch(`/scan?t=${Date.now()}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ files: fileContents })
