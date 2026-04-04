@@ -2,15 +2,12 @@ const express = require("express");
 const { runPipeline } = require("./runner");
 const fs = require("fs");
 const path = require("path");
-const multer = require("multer");
 const crypto = require("crypto");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "50mb" }));
 app.use(express.static("public"));
 
-// Multer — store uploaded files in memory
-const upload = multer({ storage: multer.memoryStorage() });
 
 function generateBasicFix(issue) {
   switch (issue.type) {
@@ -37,39 +34,48 @@ function generateBasicFix(issue) {
       return "Apply rate limiting on sensitive routes like login.";
     case "CORS_MISCONFIG":
       return "Restrict CORS origins to trusted domains and required methods.";
+    case "HARDCODED_SECRET":
+      return "Use environment variables instead of hardcoded secrets.";
+    case "WEAK_AUTH":
+      return "Fix authentication logic to properly verify credentials.";
     default:
       return "Apply secure coding practices and validate input.";
   }
 }
 
-app.post("/scan", upload.array("files"), async (req, res) => {
+app.post("/scan", async (req, res) => {
   let tempDir = null;
 
   try {
     let projectPath;
 
-    if (req.files && req.files.length > 0) {
-      // Save uploaded files to a unique temp folder
+    if (req.body.files && req.body.files.length > 0) {
+      // Save uploaded file contents to temp folder
       const sessionId = crypto.randomBytes(4).toString("hex");
       tempDir = path.join(__dirname, "temp_uploads", sessionId);
       fs.mkdirSync(tempDir, { recursive: true });
 
-      for (const file of req.files) {
-        // Preserve folder structure using originalname (which contains relative path)
-        const filePath = path.join(tempDir, file.originalname);
+      for (const file of req.body.files) {
+        const filePath = path.join(tempDir, file.name);
         fs.mkdirSync(path.dirname(filePath), { recursive: true });
-        fs.writeFileSync(filePath, file.buffer);
+        fs.writeFileSync(filePath, file.content, "utf-8");
       }
 
       projectPath = tempDir;
-      console.log(`Saved ${req.files.length} files to ${tempDir}`);
+      console.log(`Saved ${req.body.files.length} files to ${tempDir}`);
 
+    } else if (req.body.projectPath) {
+      projectPath = req.body.projectPath;
     } else {
-      // Use manually entered path
-      projectPath = req.body && req.body.projectPath ? req.body.projectPath : undefined;
+      return res.status(400).json({ error: "No files or project path provided" });
     }
 
-    const result = await runPipeline(projectPath);
+    const result = await Promise.race([
+      runPipeline(projectPath),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Scan timed out after 30 seconds")), 30000)
+      )
+    ]);
     const issues = Array.isArray(result.issues) ? result.issues : [];
 
     // Read the generated prompt file
