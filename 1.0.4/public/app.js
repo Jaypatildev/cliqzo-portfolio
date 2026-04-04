@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const fixModal = document.getElementById("fixModal");
   const fixContent = document.getElementById("fixContent");
   const closeFixModalButton = document.getElementById("closeFixModal");
-  
+
   let selectedFolderName = "";
 
   function openModal(text) {
@@ -73,7 +73,7 @@ document.addEventListener("DOMContentLoaded", () => {
     handleFiles(files);
   });
 
-  fileInput.addEventListener('change', function(e) {
+  fileInput.addEventListener('change', function (e) {
     handleFiles(this.files);
   });
 
@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // Stop any ongoing scan UI and reset loading state
     resetLoadingState();
     closeModal();
-    
+
     // Clear inputs
     projectPathInput.value = "";
     fileInput.value = "";
@@ -104,7 +104,7 @@ document.addEventListener("DOMContentLoaded", () => {
     uploadStatus.textContent = "No folder selected";
     uploadStatus.style.color = "var(--text-secondary)";
     updateButtonState();
-    
+
     // Clear results
     resultsSection.classList.add("hidden");
     const promptSection = document.getElementById("promptSection");
@@ -126,25 +126,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
   scanForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-    
+
     if (scanButton.disabled) return;
-    
+
     const projectPathValue = projectPathInput.value.trim();
     const payload = projectPathValue ? { projectPath: projectPathValue } : {};
-    
+
     // UI Loading state
     btnText.textContent = "Scanning...";
     scanLoader.classList.remove("hidden");
     scanProgress.classList.remove("hidden");
     resultsSection.classList.add("hidden");
-    
+
     // Disable inputs
     scanButton.disabled = true;
     resetButton.disabled = true;
     dropZone.style.opacity = "0.5";
     dropZone.style.pointerEvents = "none";
     projectPathInput.disabled = true;
-    
+
     try {
       const response = await fetch("/scan", {
         method: "POST",
@@ -153,16 +153,16 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         body: Object.keys(payload).length > 0 ? JSON.stringify(payload) : "{}"
       });
-      
+
       const data = await response.json();
-      
+
       if (!response.ok) {
         throw new Error(data.error || "Scan failed");
       }
-      
+
       displayResults(data.issues || []);
       displayPrompt(data.prompt, data.issues || []);
-      
+
     } catch (err) {
       alert("Error occurred during scan: " + err.message);
       console.error(err);
@@ -191,10 +191,10 @@ document.addEventListener("DOMContentLoaded", () => {
     issues.forEach(issue => {
       const card = document.createElement("div");
       card.className = "vuln-card";
-      
+
       const severity = (issue.severity || "LOW").toUpperCase();
       const severityClass = `severity-${severity.toLowerCase()}`;
-      
+
       card.innerHTML = `
         <div class="vuln-header">
           <div class="vuln-title">
@@ -223,15 +223,15 @@ document.addEventListener("DOMContentLoaded", () => {
           <button class="btn-fix" type="button">View Fix</button>
         </div>
       `;
-      
+
       const btnFix = card.querySelector('.btn-fix');
       btnFix.addEventListener('click', () => {
         openModal(issue.fix);
       });
-      
+
       resultsGrid.appendChild(card);
     });
-    
+
     // Scroll results smoothly into view
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -265,4 +265,19 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     });
   }
+});
+box.textContent = prompt;
+section.classList.remove("hidden");
+  }
+
+const copyPromptBtn = document.getElementById("copyPromptBtn");
+if (copyPromptBtn) {
+  copyPromptBtn.addEventListener("click", () => {
+    const text = document.getElementById("promptBox").textContent;
+
+    navigator.clipboard.writeText(text).then(() => {
+      alert("Prompt copied!");
+    });
+  });
+}
 });

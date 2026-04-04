@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
+
 <body>
   <div class="app-container">
     <header class="header">
@@ -17,9 +19,10 @@
       <section class="hero">
         <h2 class="hero-title">Scan your codebase for vulnerabilities</h2>
         <p class="hero-subtext">Advanced static analysis to detect security issues in your code.</p>
-        
+
         <div class="trust-message">
-          <svg class="lock-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="lock-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
@@ -30,14 +33,17 @@
       <section class="input-section">
         <div class="card scan-card">
           <form id="scanForm">
-            
+
             <div class="drop-zone" id="dropZone">
               <input type="file" id="fileInput" webkitdirectory directory multiple class="file-input" />
               <div class="drop-zone-content">
-                <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" style="color: var(--accent-purple); margin-bottom: 12px;">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"
+                  style="color: var(--accent-purple); margin-bottom: 12px;">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
                 </svg>
-                <p class="drop-zone-text">Drag & drop your project folder or <span class="click-text">click to upload</span></p>
+                <p class="drop-zone-text">Drag & drop your project folder or <span class="click-text">click to
+                    upload</span></p>
                 <p class="drop-zone-subtext" id="uploadStatus">No folder selected</p>
               </div>
             </div>
@@ -84,7 +90,8 @@
       <section id="promptSection" class="results-section hidden">
         <div class="results-header">
           <h3>AI Fix Prompt</h3>
-          <button id="copyPromptBtn" class="btn-secondary" style="padding: 8px 16px; min-width: auto; flex: none;">Copy</button>
+          <button id="copyPromptBtn" class="btn-secondary"
+            style="padding: 8px 16px; min-width: auto; flex: none;">Copy</button>
         </div>
         <pre id="promptBox" class="prompt-box"></pre>
       </section>
@@ -101,4 +108,5 @@
 
   <script src="/app.js"></script>
 </body>
+
 </html>

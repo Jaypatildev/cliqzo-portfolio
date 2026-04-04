@@ -2,11 +2,15 @@ const express = require("express");
 const { runPipeline } = require("./runner");
 const fs = require("fs");
 const path = require("path");
+const multer = require("multer");
+const crypto = require("crypto");
 
 const app = express();
 app.use(express.json());
-
 app.use(express.static("public"));
+
+// Multer — store uploaded files in memory
+const upload = multer({ storage: multer.memoryStorage() });
 
 function generateBasicFix(issue) {
   switch (issue.type) {
@@ -38,35 +42,48 @@ function generateBasicFix(issue) {
   }
 }
 
-app.post("/scan", async (req, res) => {
+app.post("/scan", upload.array("files"), async (req, res) => {
+  let tempDir = null;
+
   try {
-    const projectPath = req.body && req.body.projectPath ? req.body.projectPath : undefined;
+    let projectPath;
+
+    if (req.files && req.files.length > 0) {
+      // Save uploaded files to a unique temp folder
+      const sessionId = crypto.randomBytes(4).toString("hex");
+      tempDir = path.join(__dirname, "temp_uploads", sessionId);
+      fs.mkdirSync(tempDir, { recursive: true });
+
+      for (const file of req.files) {
+        // Preserve folder structure using originalname (which contains relative path)
+        const filePath = path.join(tempDir, file.originalname);
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, file.buffer);
+      }
+
+      projectPath = tempDir;
+      console.log(`Saved ${req.files.length} files to ${tempDir}`);
+
+    } else {
+      // Use manually entered path
+      projectPath = req.body && req.body.projectPath ? req.body.projectPath : undefined;
+    }
+
     const result = await runPipeline(projectPath);
     const issues = Array.isArray(result.issues) ? result.issues : [];
 
-    // ðŸ”¥ get latest prompt file
+    // Read the generated prompt file
     let promptContent = "";
     try {
-      const promptPath = result.artifacts && result.artifacts.finalPrompt 
-        ? result.artifacts.finalPrompt 
+      const promptPath = result.artifacts && result.artifacts.finalPrompt
+        ? result.artifacts.finalPrompt
         : path.join(__dirname, "outputs", result.projectId || "", "final_prompt.txt");
 
       if (fs.existsSync(promptPath)) {
         promptContent = fs.readFileSync(promptPath, "utf-8");
-      } else {
-        // Fallback for user's requested logic
-        const dirs = fs.readdirSync(path.join(__dirname, "outputs"))
-          .filter(f => f.startsWith("proj_"))
-          .sort().reverse();
-        if (dirs.length > 0) {
-          const fallbackPath = path.join(__dirname, "outputs", dirs[0], "final_prompt.txt");
-          if (fs.existsSync(fallbackPath)) {
-            promptContent = fs.readFileSync(fallbackPath, "utf-8");
-          }
-        }
       }
-    } catch(e) {
-      console.error(e);
+    } catch (e) {
+      console.error("Prompt read error:", e.message);
     }
 
     res.json({
@@ -77,13 +94,25 @@ app.post("/scan", async (req, res) => {
       })),
       prompt: promptContent
     });
+
   } catch (err) {
+    console.error("Scan error:", err.message);
     res.status(500).json({ error: err.message });
+
+  } finally {
+    // Always delete temp files after scan
+    if (tempDir && fs.existsSync(tempDir)) {
+      try {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+        console.log(`Deleted temp folder: ${tempDir}`);
+      } catch (e) {
+        console.error("Cleanup error:", e.message);
+      }
+    }
   }
 });
 
 const PORT = process.env.PORT || 3000;
-
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
