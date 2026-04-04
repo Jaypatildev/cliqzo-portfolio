@@ -1,0 +1,156 @@
+[
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "controller.js",
+    "line": 12,
+    "code": "userId = req.params.id",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "XSS",
+    "severity": "HIGH",
+    "file": "controller.js",
+    "line": 13,
+    "code": "res.send(\"Profile of \" + userId)",
+    "message": "User input reaches innerHTML without sanitization",
+    "fix": "\nfunction escapeHTML(str) {\n  return str\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\");\n}\n\nconst safe = escapeHTML(userInput);\nres.send(safe);\n",
+    "strategy": "escape_output",
+    "confidence": 0.9
+  },
+  {
+    "type": "CORS_MISCONFIG",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 9,
+    "code": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\")",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: CORS_MISCONFIG",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "NO_AUTH",
+    "severity": "HIGH",
+    "file": "server.js",
+    "line": 14,
+    "code": "app.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n})",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: NO_AUTH",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 20,
+    "code": "id = req.query.id",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 27,
+    "code": "q = req.query.q",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "XSS",
+    "severity": "HIGH",
+    "file": "server.js",
+    "line": 28,
+    "code": "res.send(\"<h1>\" + q + \"</h1>\")",
+    "message": "User input reaches innerHTML without sanitization",
+    "fix": "\nfunction escapeHTML(str) {\n  return str\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\");\n}\n\nconst safe = escapeHTML(userInput);\nres.send(safe);\n",
+    "strategy": "escape_output",
+    "confidence": 0.9
+  },
+  {
+    "type": "OPEN_REDIRECT",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 33,
+    "code": "res.redirect(req.query.url)",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: OPEN_REDIRECT",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 38,
+    "code": "file = req.query.file",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "PATH_TRAVERSAL",
+    "severity": "HIGH",
+    "file": "server.js",
+    "line": 39,
+    "code": "fs.readFileSync(file)",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: PATH_TRAVERSAL",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "server.js",
+    "line": 45,
+    "code": "code = req.body.code",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "EVAL",
+    "severity": "HIGH",
+    "file": "server.js",
+    "line": 46,
+    "code": "eval(code)",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Removed unsafe eval usage",
+    "strategy": "remove_eval",
+    "confidence": 0.9
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "upload.js",
+    "line": 6,
+    "code": "file = req.body.file",
+    "message": "Potential security issue detected from source-to-sink context",
+    "fix": "// Manual review required for issue type: MISSING_VALIDATION",
+    "strategy": "manual_review",
+    "confidence": 0.7
+  },
+  {
+    "type": "XSS",
+    "severity": "HIGH",
+    "file": "upload.js",
+    "line": 8,
+    "code": "res.send(\"uploaded: \" + file)",
+    "message": "User input reaches innerHTML without sanitization",
+    "fix": "\nfunction escapeHTML(str) {\n  return str\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\");\n}\n\nconst safe = escapeHTML(userInput);\nres.send(safe);\n",
+    "strategy": "escape_output",
+    "confidence": 0.9
+  }
+]

@@ -1,0 +1,464 @@
+
+You are an elite senior security engineer.
+Your task is to fix ALL security vulnerabilities in the project.
+
+----------------------------------
+
+SUMMARY:
+Total Issues: 14
+
+----------------------------------
+
+RULES:
+- Fix ALL vulnerabilities
+- Do NOT break functionality
+- Use best security practices
+- Validate ALL inputs
+- Prevent SQL Injection, XSS, IDOR, etc.
+- Add authentication if missing
+- ONLY return code
+
+----------------------------------
+
+OUTPUT FORMAT (STRICT):
+
+--- controller.js ---
+<full fixed code>
+
+FULL FILE CONTENT
+const { query } = require("./db");
+
+// SQLI via function flow
+function getUser(req, res) {
+  const id = req.query.id;
+  query("SELECT * FROM users WHERE id = " + id);
+  res.send("done");
+}
+
+// IDOR
+function getProfile(req, res) {
+  const userId = req.params.id;
+  res.send("Profile of " + userId);
+}
+
+module.exports = { getUser, getProfile };
+
+
+--- server.js ---
+<full fixed code>
+
+FULL FILE CONTENT
+const express = require("express");
+const app = express();
+const fs = require("fs");
+
+app.use(express.json());
+
+// CORS misconfig
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  next();
+});
+
+// No auth (admin panel)
+app.get("/admin", (req, res) => {
+  res.send("Sensitive admin data");
+});
+
+// SQL injection
+app.get("/user", (req, res) => {
+  const id = req.query.id;
+  const query = "SELECT * FROM users WHERE id = " + id;
+  res.send(query);
+});
+
+// XSS
+app.get("/search", (req, res) => {
+  const q = req.query.q;
+  res.send("<h1>" + q + "</h1>");
+});
+
+// Open redirect
+app.get("/go", (req, res) => {
+  res.redirect(req.query.url);
+});
+
+// Path traversal
+app.get("/read", (req, res) => {
+  const file = req.query.file;
+  const data = fs.readFileSync(file);
+  res.send(data);
+});
+
+// Eval injection
+app.post("/run", (req, res) => {
+  const code = req.body.code;
+  eval(code);
+  res.send("Executed");
+});
+
+// Command injection
+const { exec } = require("child_process");
+app.get("/cmd", (req, res) => {
+  exec(req.query.cmd, (err, stdout) => {
+    res.send(stdout);
+  });
+});
+
+app.listen(3001, () => console.log("Vulnerable app running"));
+
+
+--- upload.js ---
+<full fixed code>
+
+FULL FILE CONTENT
+const express = require("express");
+const router = express.Router();
+
+// FILE UPLOAD WITHOUT VALIDATION
+router.post("/upload", (req, res) => {
+  const file = req.body.file;
+  // no type/size validation
+  res.send("uploaded: " + file);
+});
+
+module.exports = router;
+
+
+----------------------------------
+
+SECURITY ISSUES
+----------------------------------
+
+FILE: controller.js
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: userId = req.params.id
+- Line: 12
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: XSS
+Severity: HIGH
+
+Problem:
+Cross-Site Scripting vulnerability detected:
+- Untrusted input flows into HTML rendering sink
+- No sanitization or escaping found
+- Elevated confidence risk
+
+Technical Details:
+- Source: res.send("Profile of " + userId)
+- Line: 13
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: true
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+FILE: server.js
+
+Issue:
+Type: CORS_MISCONFIG
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: res.setHeader("Access-Control-Allow-Origin", "*")
+- Line: 9
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: NO_AUTH
+Severity: HIGH
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: app.get("/admin", (req, res) => {
+  res.send("Sensitive admin data");
+})
+- Line: 14
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: id = req.query.id
+- Line: 20
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: q = req.query.q
+- Line: 27
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: XSS
+Severity: HIGH
+
+Problem:
+Cross-Site Scripting vulnerability detected:
+- Untrusted input flows into HTML rendering sink
+- No sanitization or escaping found
+- Elevated confidence risk
+
+Technical Details:
+- Source: res.send("<h1>" + q + "</h1>")
+- Line: 28
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: true
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: OPEN_REDIRECT
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: res.redirect(req.query.url)
+- Line: 33
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: file = req.query.file
+- Line: 38
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: PATH_TRAVERSAL
+Severity: HIGH
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: fs.readFileSync(file)
+- Line: 39
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: code = req.body.code
+- Line: 45
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: EVAL
+Severity: HIGH
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: eval(code)
+- Line: 46
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: true
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+FILE: upload.js
+
+Issue:
+Type: MISSING_VALIDATION
+Severity: MEDIUM
+
+Problem:
+Security vulnerability due to unsafe handling of user input.
+
+Technical Details:
+- Source: file = req.body.file
+- Line: 6
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: N/A
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+Issue:
+Type: XSS
+Severity: HIGH
+
+Problem:
+Cross-Site Scripting vulnerability detected:
+- Untrusted input flows into HTML rendering sink
+- No sanitization or escaping found
+- Elevated confidence risk
+
+Technical Details:
+- Source: res.send("uploaded: " + file)
+- Line: 8
+- User Input: true
+- Sanitized: false
+- Parameterized: false
+- Sink: true
+
+Fix Guidance:
+- Validate input
+- Add authorization checks
+- Use secure patterns (parameterized queries, escaping, etc.)
+
+----------------------------------
+
+SUMMARY:
+Total Issues: 14
+
+FINAL TASK:
+Return COMPLETE fixed code for ALL files using the specified format.
+DO NOT include explanations.
+

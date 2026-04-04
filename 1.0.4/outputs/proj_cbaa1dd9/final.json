@@ -1,0 +1,391 @@
+{
+  "projectId": "proj_cbaa1dd9",
+  "totalFiles": 7,
+  "issues": [
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "controller.js",
+      "line": 5,
+      "code": "id = req.query.id",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "id = req.query.id",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "controller.js",
+      "line": 12,
+      "code": "userId = req.params.id",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "userId = req.params.id",
+      "strategy": ""
+    },
+    {
+      "type": "XSS",
+      "severity": "MEDIUM",
+      "file": "controller.js",
+      "line": 13,
+      "code": "res.send(\"Profile of \" + userId)",
+      "message": "Potential XSS issue",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "res.send(\"Profile of \" + userId)",
+      "strategy": ""
+    },
+    {
+      "type": "CORS_MISCONFIG",
+      "severity": "MEDIUM",
+      "file": "server.js",
+      "line": 9,
+      "code": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\")",
+      "message": "CORS misconfiguration: wildcard origin allowed",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\")",
+      "strategy": ""
+    },
+    {
+      "type": "NO_AUTH",
+      "severity": "HIGH",
+      "file": "server.js",
+      "line": 14,
+      "code": "app.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n})",
+      "message": "Auth-sensitive route without authentication checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "app.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n})",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "server.js",
+      "line": 20,
+      "code": "id = req.query.id",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "id = req.query.id",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "server.js",
+      "line": 27,
+      "code": "q = req.query.q",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "q = req.query.q",
+      "strategy": ""
+    },
+    {
+      "type": "XSS",
+      "severity": "MEDIUM",
+      "file": "server.js",
+      "line": 28,
+      "code": "res.send(\"<h1>\" + q + \"</h1>\")",
+      "message": "Potential XSS issue",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "res.send(\"<h1>\" + q + \"</h1>\")",
+      "strategy": ""
+    },
+    {
+      "type": "OPEN_REDIRECT",
+      "severity": "MEDIUM",
+      "file": "server.js",
+      "line": 33,
+      "code": "res.redirect(req.query.url)",
+      "message": "Untrusted input used in redirect target",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "res.redirect(req.query.url)",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "server.js",
+      "line": 38,
+      "code": "file = req.query.file",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "file = req.query.file",
+      "strategy": ""
+    },
+    {
+      "type": "PATH_TRAVERSAL",
+      "severity": "HIGH",
+      "file": "server.js",
+      "line": 39,
+      "code": "fs.readFileSync(file)",
+      "message": "Tainted data used in file read path",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "fs.readFileSync(file)",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "server.js",
+      "line": 45,
+      "code": "code = req.body.code",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "code = req.body.code",
+      "strategy": ""
+    },
+    {
+      "type": "EVAL",
+      "severity": "MEDIUM",
+      "file": "server.js",
+      "line": 46,
+      "code": "eval(code)",
+      "message": "Tainted input passed to eval()",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "eval(code)",
+      "strategy": ""
+    },
+    {
+      "type": "MISSING_VALIDATION",
+      "severity": "LOW",
+      "file": "upload.js",
+      "line": 6,
+      "code": "file = req.body.file",
+      "message": "User input consumed without validation checks",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "file = req.body.file",
+      "strategy": ""
+    },
+    {
+      "type": "XSS",
+      "severity": "MEDIUM",
+      "file": "upload.js",
+      "line": 8,
+      "code": "res.send(\"uploaded: \" + file)",
+      "message": "Potential XSS issue",
+      "fix": "",
+      "confidence": 0.5,
+      "source": "res.send(\"uploaded: \" + file)",
+      "strategy": ""
+    }
+  ],
+  "vulnerableFiles": 3,
+  "results": [
+    {
+      "file": "controller.js",
+      "language": "JavaScript",
+      "content": "const { query } = require(\"./db\");\n\n// SQLI via function flow\nfunction getUser(req, res) {\n  const id = req.query.id;\n  query(\"SELECT * FROM users WHERE id = \" + id);\n  res.send(\"done\");\n}\n\n// IDOR\nfunction getProfile(req, res) {\n  const userId = req.params.id;\n  res.send(\"Profile of \" + userId);\n}\n\nmodule.exports = { getUser, getProfile };\r\n",
+      "issues": [
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "controller.js",
+          "line": 5,
+          "code": "id = req.query.id",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "id = req.query.id",
+          "strategy": ""
+        },
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "controller.js",
+          "line": 12,
+          "code": "userId = req.params.id",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "userId = req.params.id",
+          "strategy": ""
+        },
+        {
+          "type": "XSS",
+          "severity": "MEDIUM",
+          "file": "controller.js",
+          "line": 13,
+          "code": "res.send(\"Profile of \" + userId)",
+          "message": "Potential XSS issue",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "res.send(\"Profile of \" + userId)",
+          "strategy": ""
+        }
+      ]
+    },
+    {
+      "file": "server.js",
+      "language": "JavaScript",
+      "content": "const express = require(\"express\");\nconst app = express();\nconst fs = require(\"fs\");\n\napp.use(express.json());\n\n// CORS misconfig\napp.use((req, res, next) => {\n  res.setHeader(\"Access-Control-Allow-Origin\", \"*\");\n  next();\n});\n\n// No auth (admin panel)\napp.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n});\n\n// SQL injection\napp.get(\"/user\", (req, res) => {\n  const id = req.query.id;\n  const query = \"SELECT * FROM users WHERE id = \" + id;\n  res.send(query);\n});\n\n// XSS\napp.get(\"/search\", (req, res) => {\n  const q = req.query.q;\n  res.send(\"<h1>\" + q + \"</h1>\");\n});\n\n// Open redirect\napp.get(\"/go\", (req, res) => {\n  res.redirect(req.query.url);\n});\n\n// Path traversal\napp.get(\"/read\", (req, res) => {\n  const file = req.query.file;\n  const data = fs.readFileSync(file);\n  res.send(data);\n});\n\n// Eval injection\napp.post(\"/run\", (req, res) => {\n  const code = req.body.code;\n  eval(code);\n  res.send(\"Executed\");\n});\n\n// Command injection\nconst { exec } = require(\"child_process\");\napp.get(\"/cmd\", (req, res) => {\n  exec(req.query.cmd, (err, stdout) => {\n    res.send(stdout);\n  });\n});\n\napp.listen(3001, () => console.log(\"Vulnerable app running\"));\r\n",
+      "issues": [
+        {
+          "type": "CORS_MISCONFIG",
+          "severity": "MEDIUM",
+          "file": "server.js",
+          "line": 9,
+          "code": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\")",
+          "message": "CORS misconfiguration: wildcard origin allowed",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\")",
+          "strategy": ""
+        },
+        {
+          "type": "NO_AUTH",
+          "severity": "HIGH",
+          "file": "server.js",
+          "line": 14,
+          "code": "app.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n})",
+          "message": "Auth-sensitive route without authentication checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "app.get(\"/admin\", (req, res) => {\n  res.send(\"Sensitive admin data\");\n})",
+          "strategy": ""
+        },
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "server.js",
+          "line": 20,
+          "code": "id = req.query.id",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "id = req.query.id",
+          "strategy": ""
+        },
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "server.js",
+          "line": 27,
+          "code": "q = req.query.q",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "q = req.query.q",
+          "strategy": ""
+        },
+        {
+          "type": "XSS",
+          "severity": "MEDIUM",
+          "file": "server.js",
+          "line": 28,
+          "code": "res.send(\"<h1>\" + q + \"</h1>\")",
+          "message": "Potential XSS issue",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "res.send(\"<h1>\" + q + \"</h1>\")",
+          "strategy": ""
+        },
+        {
+          "type": "OPEN_REDIRECT",
+          "severity": "MEDIUM",
+          "file": "server.js",
+          "line": 33,
+          "code": "res.redirect(req.query.url)",
+          "message": "Untrusted input used in redirect target",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "res.redirect(req.query.url)",
+          "strategy": ""
+        },
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "server.js",
+          "line": 38,
+          "code": "file = req.query.file",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "file = req.query.file",
+          "strategy": ""
+        },
+        {
+          "type": "PATH_TRAVERSAL",
+          "severity": "HIGH",
+          "file": "server.js",
+          "line": 39,
+          "code": "fs.readFileSync(file)",
+          "message": "Tainted data used in file read path",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "fs.readFileSync(file)",
+          "strategy": ""
+        },
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "server.js",
+          "line": 45,
+          "code": "code = req.body.code",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "code = req.body.code",
+          "strategy": ""
+        },
+        {
+          "type": "EVAL",
+          "severity": "MEDIUM",
+          "file": "server.js",
+          "line": 46,
+          "code": "eval(code)",
+          "message": "Tainted input passed to eval()",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "eval(code)",
+          "strategy": ""
+        }
+      ]
+    },
+    {
+      "file": "upload.js",
+      "language": "JavaScript",
+      "content": "const express = require(\"express\");\nconst router = express.Router();\n\n// FILE UPLOAD WITHOUT VALIDATION\nrouter.post(\"/upload\", (req, res) => {\n  const file = req.body.file;\n  // no type/size validation\n  res.send(\"uploaded: \" + file);\n});\n\nmodule.exports = router;\r\n",
+      "issues": [
+        {
+          "type": "MISSING_VALIDATION",
+          "severity": "LOW",
+          "file": "upload.js",
+          "line": 6,
+          "code": "file = req.body.file",
+          "message": "User input consumed without validation checks",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "file = req.body.file",
+          "strategy": ""
+        },
+        {
+          "type": "XSS",
+          "severity": "MEDIUM",
+          "file": "upload.js",
+          "line": 8,
+          "code": "res.send(\"uploaded: \" + file)",
+          "message": "Potential XSS issue",
+          "fix": "",
+          "confidence": 0.5,
+          "source": "res.send(\"uploaded: \" + file)",
+          "strategy": ""
+        }
+      ]
+    }
+  ],
+  "finalOutput": "C:\\Users\\Lenovo\\Desktop\\SECURITY AUDITOR\\outputs\\proj_cbaa1dd9\\final_prompt.txt"
+}

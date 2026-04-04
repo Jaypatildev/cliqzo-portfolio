@@ -1,0 +1,13 @@
+{
+  "name": "security-auditor",
+  "version": "1.0.0",
+  "description": "Advanced Security Auditing Pipeline",
+  "main": "server.js",
+  "dependencies": {
+    "@babel/parser": "^7.24.0",
+    "express": "^5.2.1"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

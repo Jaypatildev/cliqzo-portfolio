@@ -1,0 +1,432 @@
+{
+  "projectId": "proj_17d7667a",
+  "timestamp": "2026-04-02T05:27:40.004Z",
+  "summary": {
+    "totalIssues": 10,
+    "filesAnalyzed": 7,
+    "highConfidenceIssues": 8,
+    "mediumConfidenceIssues": 2,
+    "lowConfidenceIssues": 0
+  },
+  "files": [
+    {
+      "file": "app.js",
+      "fileSummary": {
+        "totalIssues": 2,
+        "highConfidence": 2,
+        "mediumConfidence": 0,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "IDOR Risk",
+          "file": "app.js",
+          "line": 23,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        },
+        {
+          "type": "IDOR Risk",
+          "file": "app.js",
+          "line": 35,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        }
+      ]
+    },
+    {
+      "file": "csrf.js",
+      "fileSummary": {
+        "totalIssues": 1,
+        "highConfidence": 0,
+        "mediumConfidence": 1,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "No Input Validation",
+          "file": "csrf.js",
+          "line": 25,
+          "severity": "Medium",
+          "confidence": 0.6,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": null,
+            "sinkScore": 0,
+            "isConstant": false
+          },
+          "source": "req.body"
+        }
+      ]
+    },
+    {
+      "file": "safe.js",
+      "fileSummary": {
+        "totalIssues": 1,
+        "highConfidence": 1,
+        "mediumConfidence": 0,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "IDOR Risk",
+          "file": "safe.js",
+          "line": 3,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        }
+      ]
+    },
+    {
+      "file": "safe_parameterized.js",
+      "fileSummary": {
+        "totalIssues": 1,
+        "highConfidence": 1,
+        "mediumConfidence": 0,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "IDOR Risk",
+          "file": "safe_parameterized.js",
+          "line": 2,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        }
+      ]
+    },
+    {
+      "file": "sanitized_xss.js",
+      "fileSummary": {
+        "totalIssues": 1,
+        "highConfidence": 0,
+        "mediumConfidence": 1,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "XSS Risk",
+          "file": "sanitized_xss.js",
+          "line": 4,
+          "severity": "Medium",
+          "confidence": 0.7,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": true,
+            "parameterized": false,
+            "dangerousSink": "INNER_HTML",
+            "sinkScore": 0.2,
+            "isConstant": false
+          },
+          "source": "innerHTML ="
+        }
+      ]
+    },
+    {
+      "file": "vuln.js",
+      "fileSummary": {
+        "totalIssues": 2,
+        "highConfidence": 2,
+        "mediumConfidence": 0,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "SQL Injection Risk",
+          "file": "vuln.js",
+          "line": 4,
+          "severity": "High",
+          "confidence": 0.95,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "SQL_QUERY",
+            "sinkScore": 0.2,
+            "isConstant": false
+          },
+          "source": "SELECT * FROM users WHERE id = \" +"
+        },
+        {
+          "type": "IDOR Risk",
+          "file": "vuln.js",
+          "line": 3,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        }
+      ]
+    },
+    {
+      "file": "vulnerable.js",
+      "fileSummary": {
+        "totalIssues": 2,
+        "highConfidence": 2,
+        "mediumConfidence": 0,
+        "lowConfidence": 0
+      },
+      "issues": [
+        {
+          "type": "SQL Injection Risk",
+          "file": "vulnerable.js",
+          "line": 3,
+          "severity": "High",
+          "confidence": 0.95,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "SQL_QUERY",
+            "sinkScore": 0.2,
+            "isConstant": false
+          },
+          "source": "SELECT * FROM users WHERE id = \" +"
+        },
+        {
+          "type": "IDOR Risk",
+          "file": "vulnerable.js",
+          "line": 2,
+          "severity": "High",
+          "confidence": 0.9,
+          "isFalsePositive": false,
+          "context": {
+            "userInput": true,
+            "sanitized": false,
+            "parameterized": false,
+            "dangerousSink": "DATABASE_QUERY",
+            "sinkScore": 0.1,
+            "isConstant": false
+          },
+          "source": "req.params.id"
+        }
+      ]
+    }
+  ],
+  "enhancedIssues": [
+    {
+      "type": "IDOR Risk",
+      "file": "app.js",
+      "line": 23,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    },
+    {
+      "type": "IDOR Risk",
+      "file": "app.js",
+      "line": 35,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    },
+    {
+      "type": "No Input Validation",
+      "file": "csrf.js",
+      "line": 25,
+      "severity": "Medium",
+      "confidence": 0.6,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": null,
+        "sinkScore": 0,
+        "isConstant": false
+      },
+      "source": "req.body"
+    },
+    {
+      "type": "IDOR Risk",
+      "file": "safe.js",
+      "line": 3,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    },
+    {
+      "type": "IDOR Risk",
+      "file": "safe_parameterized.js",
+      "line": 2,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    },
+    {
+      "type": "XSS Risk",
+      "file": "sanitized_xss.js",
+      "line": 4,
+      "severity": "Medium",
+      "confidence": 0.7,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": true,
+        "parameterized": false,
+        "dangerousSink": "INNER_HTML",
+        "sinkScore": 0.2,
+        "isConstant": false
+      },
+      "source": "innerHTML ="
+    },
+    {
+      "type": "SQL Injection Risk",
+      "file": "vuln.js",
+      "line": 4,
+      "severity": "High",
+      "confidence": 0.95,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "SQL_QUERY",
+        "sinkScore": 0.2,
+        "isConstant": false
+      },
+      "source": "SELECT * FROM users WHERE id = \" +"
+    },
+    {
+      "type": "IDOR Risk",
+      "file": "vuln.js",
+      "line": 3,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    },
+    {
+      "type": "SQL Injection Risk",
+      "file": "vulnerable.js",
+      "line": 3,
+      "severity": "High",
+      "confidence": 0.95,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "SQL_QUERY",
+        "sinkScore": 0.2,
+        "isConstant": false
+      },
+      "source": "SELECT * FROM users WHERE id = \" +"
+    },
+    {
+      "type": "IDOR Risk",
+      "file": "vulnerable.js",
+      "line": 2,
+      "severity": "High",
+      "confidence": 0.9,
+      "isFalsePositive": false,
+      "context": {
+        "userInput": true,
+        "sanitized": false,
+        "parameterized": false,
+        "dangerousSink": "DATABASE_QUERY",
+        "sinkScore": 0.1,
+        "isConstant": false
+      },
+      "source": "req.params.id"
+    }
+  ]
+}
