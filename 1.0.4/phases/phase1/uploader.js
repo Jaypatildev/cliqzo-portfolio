@@ -7,6 +7,9 @@ console.log("🚀 Phase 1 Module Loading...");
 const ALLOWED_EXT = [".html", ".js", ".ts", ".py", ".css", ".json"];
 const IGNORE_FOLDERS = ["node_modules", ".git", "dist", "build", "__pycache__"];
 
+// Always use absolute path for outputs
+const OUTPUTS_DIR = path.join(__dirname, "../../outputs");
+
 function generateProjectId() {
   return "proj_" + crypto.randomBytes(4).toString("hex");
 }
@@ -18,7 +21,7 @@ function scanDirectory(dirPath, basePath = "") {
 
   files.forEach((file) => {
     const fullPath = path.join(dirPath, file);
-    const relativePath = path.join(basePath, file);
+    const relativePath = basePath ? path.join(basePath, file) : file;
 
     const stat = fs.statSync(fullPath);
 
@@ -34,10 +37,10 @@ function scanDirectory(dirPath, basePath = "") {
 
         try {
           content = fs.readFileSync(fullPath, "utf-8");
-          console.log("✅ Reading file:", relativePath);
+          console.log("Reading file:", relativePath);
         } catch (err) {
-          console.log("❌ Error reading file:", relativePath, err.message);
-          content = "ERROR_READING_FILE";
+          console.log("Error reading file:", relativePath, err.message);
+          content = "";
         }
 
         results.push({
@@ -59,8 +62,13 @@ function runUploader(projectPath) {
   console.log("Checking if path exists...", fs.existsSync(projectPath));
 
   if (!fs.existsSync(projectPath)) {
-    console.error("❌ ERROR: Path does not exist:", projectPath);
+    console.error("ERROR: Path does not exist:", projectPath);
     process.exit(1);
+  }
+
+  // Ensure outputs directory exists
+  if (!fs.existsSync(OUTPUTS_DIR)) {
+    fs.mkdirSync(OUTPUTS_DIR, { recursive: true });
   }
 
   const projectId = generateProjectId();
@@ -76,17 +84,16 @@ function runUploader(projectPath) {
     files
   };
 
-  const outputPath = `./outputs/${projectId}_phase1.json`;
-
+  // Use absolute path
+  const outputPath = path.join(OUTPUTS_DIR, `${projectId}_phase1.json`);
   fs.writeFileSync(outputPath, JSON.stringify(output, null, 2));
 
-  console.log("✅ Phase 1 Complete");
+  console.log("Phase 1 Complete");
   console.log("Output:", outputPath);
   console.log("Files scanned:", files.length);
   return outputPath;
 }
 
-// Auto-run if executed directly
 if (require.main === module) {
   const testProjectPath = path.join(__dirname, "../../test_project");
   runUploader(testProjectPath);

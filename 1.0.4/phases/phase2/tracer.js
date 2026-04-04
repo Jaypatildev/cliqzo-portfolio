@@ -4,6 +4,9 @@ const parser = require("@babel/parser");
 
 console.log("Phase 2 Module Loading...");
 
+// Always use absolute path for outputs
+const OUTPUTS_DIR = path.join(__dirname, "../../outputs");
+
 function walk(node, visitors, parent = null) {
   if (!node || typeof node !== "object") return;
 
@@ -148,6 +151,11 @@ function runTracer(inputFilePath) {
     process.exit(1);
   }
 
+  // Ensure outputs directory exists
+  if (!fs.existsSync(OUTPUTS_DIR)) {
+    fs.mkdirSync(OUTPUTS_DIR, { recursive: true });
+  }
+
   const data = JSON.parse(fs.readFileSync(inputFilePath, "utf-8"));
   const traces = (data.files || []).map(file => ({
     file: file.path,
@@ -161,7 +169,8 @@ function runTracer(inputFilePath) {
     traces
   };
 
-  const outputPath = `./outputs/${data.projectId}_phase2.json`;
+  // Use absolute path
+  const outputPath = path.join(OUTPUTS_DIR, `${data.projectId}_phase2.json`);
   fs.writeFileSync(outputPath, JSON.stringify(output, null, 2));
 
   console.log("Phase 2 Complete");
@@ -171,15 +180,13 @@ function runTracer(inputFilePath) {
 }
 
 if (require.main === module) {
-  const outputDir = path.join(__dirname, "../../outputs");
-
-  if (!fs.existsSync(outputDir)) {
+  if (!fs.existsSync(OUTPUTS_DIR)) {
     console.error("Outputs directory not found. Run phase1 first.");
     process.exit(1);
   }
 
   const phase1Files = fs
-    .readdirSync(outputDir)
+    .readdirSync(OUTPUTS_DIR)
     .filter(f => f.includes("_phase1.json"))
     .sort()
     .reverse();
@@ -189,7 +196,7 @@ if (require.main === module) {
     process.exit(1);
   }
 
-  const latestPhase1 = path.join(outputDir, phase1Files[0]);
+  const latestPhase1 = path.join(OUTPUTS_DIR, phase1Files[0]);
   console.log("Using latest Phase 1 output:", phase1Files[0]);
   runTracer(latestPhase1);
 }
