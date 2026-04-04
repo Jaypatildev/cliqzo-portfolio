@@ -49,7 +49,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   projectPathInput.addEventListener("input", updateButtonState);
 
-  // Drag and drop events
   ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
     dropZone.addEventListener(eventName, preventDefaults, false);
   });
@@ -79,10 +78,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function handleFiles(files) {
     if (files && files.length > 0) {
-      // Get the root folder name from the first file path if available
       const filePath = files[0].webkitRelativePath || files[0].name;
       selectedFolderName = filePath.split('/')[0];
-      uploadStatus.textContent = `Selected folder: ${selectedFolderName} (${files.length} files)`;
+      uploadStatus.textContent = `Selected: ${selectedFolderName} (${files.length} files)`;
       uploadStatus.style.color = "var(--accent-purple)";
     } else {
       selectedFolderName = "";
@@ -93,19 +91,14 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   resetButton.addEventListener("click", () => {
-    // Stop any ongoing scan UI and reset loading state
     resetLoadingState();
     closeModal();
-
-    // Clear inputs
     projectPathInput.value = "";
     fileInput.value = "";
     selectedFolderName = "";
     uploadStatus.textContent = "No folder selected";
     uploadStatus.style.color = "var(--text-secondary)";
     updateButtonState();
-
-    // Clear results
     resultsSection.classList.add("hidden");
     const promptSection = document.getElementById("promptSection");
     if (promptSection) promptSection.classList.add("hidden");
@@ -130,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (scanButton.disabled) return;
 
     const projectPathValue = projectPathInput.value.trim();
-    const payload = projectPathValue ? { projectPath: projectPathValue } : {};
+    const files = fileInput.files;
 
     // UI Loading state
     btnText.textContent = "Scanning...";
@@ -146,13 +139,28 @@ document.addEventListener("DOMContentLoaded", () => {
     projectPathInput.disabled = true;
 
     try {
-      const response = await fetch("/scan", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: Object.keys(payload).length > 0 ? JSON.stringify(payload) : "{}"
-      });
+      let response;
+
+      if (files && files.length > 0) {
+        // Send actual files using FormData
+        const formData = new FormData();
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i];
+          const relativePath = file.webkitRelativePath || file.name;
+          formData.append("files", file, relativePath);
+        }
+        response = await fetch("/scan", {
+          method: "POST",
+          body: formData
+        });
+      } else {
+        // Send path as JSON
+        response = await fetch("/scan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectPath: projectPathValue })
+        });
+      }
 
       const data = await response.json();
 
@@ -232,7 +240,6 @@ document.addEventListener("DOMContentLoaded", () => {
       resultsGrid.appendChild(card);
     });
 
-    // Scroll results smoothly into view
     resultsSection.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -259,25 +266,9 @@ document.addEventListener("DOMContentLoaded", () => {
   if (copyPromptBtn) {
     copyPromptBtn.addEventListener("click", () => {
       const text = document.getElementById("promptBox").textContent;
-
       navigator.clipboard.writeText(text).then(() => {
         alert("Prompt copied!");
       });
     });
   }
-});
-box.textContent = prompt;
-section.classList.remove("hidden");
-  }
-
-const copyPromptBtn = document.getElementById("copyPromptBtn");
-if (copyPromptBtn) {
-  copyPromptBtn.addEventListener("click", () => {
-    const text = document.getElementById("promptBox").textContent;
-
-    navigator.clipboard.writeText(text).then(() => {
-      alert("Prompt copied!");
-    });
-  });
-}
 });
