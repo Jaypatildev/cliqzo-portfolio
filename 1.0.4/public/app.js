@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const closeFixModalButton = document.getElementById("closeFixModal");
 
   let selectedFolderName = "";
+  let droppedFiles = null;
 
   function openModal(text) {
     fixContent.textContent = text || "No automated fix available for this issue yet.";
@@ -68,8 +69,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   dropZone.addEventListener('drop', (e) => {
     let dt = e.dataTransfer;
-    let files = dt.files;
-    handleFiles(files);
+    droppedFiles = dt.files;
+    handleFiles(droppedFiles);
   });
 
   fileInput.addEventListener('change', function (e) {
@@ -95,6 +96,7 @@ document.addEventListener("DOMContentLoaded", () => {
     closeModal();
     projectPathInput.value = "";
     fileInput.value = "";
+    droppedFiles = null;
     selectedFolderName = "";
     uploadStatus.textContent = "No folder selected";
     uploadStatus.style.color = "var(--text-secondary)";
@@ -123,7 +125,9 @@ document.addEventListener("DOMContentLoaded", () => {
     if (scanButton.disabled) return;
 
     const projectPathValue = projectPathInput.value.trim();
-    const files = fileInput.files;
+    const files = (droppedFiles && droppedFiles.length > 0)
+      ? droppedFiles
+      : fileInput.files;
 
     // UI Loading state
     btnText.textContent = "Scanning...";
