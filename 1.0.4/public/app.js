@@ -146,16 +146,24 @@ document.addEventListener("DOMContentLoaded", () => {
       let response;
 
       if (files && files.length > 0) {
-        // Send actual files using FormData
-        const formData = new FormData();
-        for (let i = 0; i < files.length; i++) {
-          const file = files[i];
-          const relativePath = file.webkitRelativePath || file.name;
-          formData.append("files", file, relativePath);
-        }
+        // Read files as text and send as JSON
+        const fileContents = await Promise.all(
+          Array.from(files).map(file => {
+            return new Promise((resolve) => {
+              const reader = new FileReader();
+              reader.onload = (e) => resolve({
+                name: file.webkitRelativePath || file.name,
+                content: e.target.result
+              });
+              reader.readAsText(file);
+            });
+          })
+        );
+
         response = await fetch("/scan", {
           method: "POST",
-          body: formData
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: fileContents })
         });
       } else {
         // Send path as JSON
