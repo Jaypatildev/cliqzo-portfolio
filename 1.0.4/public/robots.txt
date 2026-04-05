@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /outputs/
+Disallow: /node_modules/
+Disallow: /phases/
+Disallow: /test_project/
+Disallow: /api/
+
+Sitemap: https://cliqzo.in/sitemap.xml
