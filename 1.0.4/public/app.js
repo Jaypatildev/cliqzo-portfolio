@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", () => {\n
+document.addEventListener("DOMContentLoaded", () => {
   // Global layout logic
   const themeToggle = document.getElementById("themeToggle");
   if (themeToggle) {
@@ -83,7 +83,8 @@ document.addEventListener("DOMContentLoaded", () => {\n
     }
   }
 
-  const scanForm = document.getElementById("scanForm");\n  if (!scanForm) return;\n
+  const scanForm = document.getElementById("scanForm");
+  if (!scanForm) return;
   const projectPathInput = document.getElementById("projectPath");
   const scanButton = document.getElementById("scanButton");
   const resetButton = document.getElementById("resetButton");
