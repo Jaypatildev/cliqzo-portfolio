@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (themeToggle) {
     const currentTheme = localStorage.getItem("theme") || "dark";
     document.documentElement.setAttribute("data-theme", currentTheme);
-    
+
     themeToggle.addEventListener("click", () => {
       let theme = document.documentElement.getAttribute("data-theme");
       theme = theme === "dark" ? "light" : "dark";
@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
       tab.addEventListener("click", (e) => {
         authTabs.forEach(t => t.classList.remove("active"));
         e.target.classList.add("active");
-        
+
         const targetForm = e.target.getAttribute("data-tab");
         if (targetForm === "login") {
           document.getElementById("loginForm").classList.remove("hidden");
@@ -62,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
       });
     });
-    
+
     const reviewForm = document.getElementById("reviewForm");
     if (reviewForm) {
       reviewForm.addEventListener("submit", async (e) => {
@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const btn = document.getElementById("submitReviewBtn");
         btn.textContent = "Submitting...";
         btn.disabled = true;
-        
+
         setTimeout(() => {
           btn.textContent = "Submit Review";
           btn.disabled = false;
@@ -85,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const scanForm = document.getElementById("scanForm");
   if (!scanForm) return;
+
   const projectPathInput = document.getElementById("projectPath");
   const scanButton = document.getElementById("scanButton");
   const resetButton = document.getElementById("resetButton");
@@ -117,14 +118,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   closeFixModalButton.addEventListener("click", closeModal);
   fixModal.addEventListener("click", (event) => {
-    if (event.target === fixModal) {
-      closeModal();
-    }
+    if (event.target === fixModal) closeModal();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !fixModal.classList.contains("hidden")) {
-      closeModal();
-    }
+    if (event.key === "Escape" && !fixModal.classList.contains("hidden")) closeModal();
   });
 
   function updateButtonState() {
@@ -153,12 +150,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   dropZone.addEventListener('drop', (e) => {
-    let dt = e.dataTransfer;
-    droppedFiles = dt.files;
+    droppedFiles = e.dataTransfer.files;
     handleFiles(droppedFiles);
   });
 
-  fileInput.addEventListener('change', function (e) {
+  fileInput.addEventListener('change', function () {
     handleFiles(this.files);
   });
 
@@ -166,7 +162,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (files && files.length > 0) {
       const filePath = files[0].webkitRelativePath || files[0].name;
       selectedFolderName = filePath.split('/')[0];
-      uploadStatus.textContent = `Selected: ${selectedFolderName} (${files.length} files)`;
+      uploadStatus.textContent = `Selected: ${selectedFolderName} (${files.length} file${files.length > 1 ? 's' : ''})`;
       uploadStatus.style.color = "var(--accent-purple)";
     } else {
       selectedFolderName = "";
@@ -204,9 +200,10 @@ document.addEventListener("DOMContentLoaded", () => {
     updateButtonState();
   }
 
+  // ─── SCAN SUBMIT (fixed) ──────────────────────────────────────────────────
+
   scanForm.addEventListener("submit", async (e) => {
     e.preventDefault();
-
     if (scanButton.disabled) return;
 
     const projectPathValue = projectPathInput.value.trim();
@@ -214,67 +211,102 @@ document.addEventListener("DOMContentLoaded", () => {
       ? droppedFiles
       : fileInput.files;
 
-    // UI Loading state
+    // UI: loading state
     btnText.textContent = "Scanning...";
     scanLoader.classList.remove("hidden");
     scanProgress.classList.remove("hidden");
     resultsSection.classList.add("hidden");
-
-    // Disable inputs
     scanButton.disabled = true;
     resetButton.disabled = true;
     dropZone.style.opacity = "0.5";
     dropZone.style.pointerEvents = "none";
     projectPathInput.disabled = true;
 
+    // FIX 1: Abort after 120 seconds so it never freezes forever
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 120_000);
+
     try {
       let response;
 
       if (files && files.length > 0) {
-        // Read files as text and send as JSON
+        // Read each file as text
         const fileContents = await Promise.all(
-          Array.from(files).map(file => {
-            return new Promise((resolve) => {
+          Array.from(files).map(file =>
+            new Promise((resolve, reject) => {
               const reader = new FileReader();
-              reader.onload = (e) => resolve({
+              reader.onload = (ev) => resolve({
                 name: file.webkitRelativePath || file.name,
-                content: e.target.result
+                content: ev.target.result
               });
+              reader.onerror = () => reject(new Error(`Could not read file: ${file.name}`));
               reader.readAsText(file);
-            });
-          })
+            })
+          )
         );
 
         response = await fetch(`/scan?t=${Date.now()}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ files: fileContents })
+          credentials: "same-origin",   // FIX 2: always send session cookie
+          body: JSON.stringify({ files: fileContents }),
+          signal: controller.signal     // FIX 1: timeout signal
         });
+
       } else {
-        // Send path as JSON
         response = await fetch("/scan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectPath: projectPathValue })
+          credentials: "same-origin",
+          body: JSON.stringify({ projectPath: projectPathValue }),
+          signal: controller.signal
         });
       }
 
-      const data = await response.json();
+      clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        throw new Error(data.error || "Scan failed");
+      // FIX 3: Detect auth redirect (server returned HTML instead of JSON)
+      const contentType = response.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        if (response.status === 401 || response.redirected) {
+          throw new Error("Your session has expired. Please log out and log in again.");
+        }
+        throw new Error(
+          `Server returned an unexpected response (HTTP ${response.status}). ` +
+          `Check Render logs — the pipeline may have crashed.`
+        );
       }
 
+      // FIX 4: Check response.ok BEFORE calling .json()
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || `Server error: HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
       displayResults(data.issues || []);
       displayPrompt(data.prompt, data.issues || []);
 
     } catch (err) {
-      alert("Error occurred during scan: " + err.message);
-      console.error(err);
+      clearTimeout(timeoutId);
+
+      if (err.name === "AbortError") {
+        alert(
+          "Scan timed out after 2 minutes.\n\n" +
+          "The pipeline is hanging on the server. Check your Render logs — " +
+          "look for which phase number stops printing, or add console.log at " +
+          "the start of each phase in your runner.js."
+        );
+      } else {
+        alert("Scan failed: " + err.message);
+      }
+      console.error("[Cliqzo Scan Error]", err);
     } finally {
       resetLoadingState();
     }
   });
+
+  // ─────────────────────────────────────────────────────────────────────────
 
   function displayResults(issues) {
     resultsGrid.innerHTML = "";
@@ -285,7 +317,8 @@ document.addEventListener("DOMContentLoaded", () => {
       resultsGrid.innerHTML = `
         <div class="vuln-empty">
           <svg style="width:48px;height:48px;margin-bottom:16px;color:#22c55e;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p>No vulnerabilities detected. Great job!</p>
         </div>
@@ -302,21 +335,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
       card.innerHTML = `
         <div class="vuln-header">
-          <div class="vuln-title">
-            ${issue.type || "Unknown"}
-          </div>
+          <div class="vuln-title">${issue.type || "Unknown"}</div>
           <span class="severity-badge ${severityClass}">${severity}</span>
         </div>
         <div class="vuln-meta">
           <div class="meta-item">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             ${issue.file || "Unknown"}
           </div>
           <div class="meta-item">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 6h16M4 12h16M4 18h7" />
             </svg>
             Line ${issue.line || "N/A"}
           </div>
@@ -329,11 +362,7 @@ document.addEventListener("DOMContentLoaded", () => {
         </div>
       `;
 
-      const btnFix = card.querySelector('.btn-fix');
-      btnFix.addEventListener('click', () => {
-        openModal(issue.fix);
-      });
-
+      card.querySelector('.btn-fix').addEventListener('click', () => openModal(issue.fix));
       resultsGrid.appendChild(card);
     });
 
@@ -344,13 +373,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const section = document.getElementById("promptSection");
     const box = document.getElementById("promptBox");
 
-    if (issues.length === 0) {
+    if (issues.length === 0 || !prompt || prompt.trim() === "") {
       box.textContent = "";
-      section.classList.add("hidden");
-      return;
-    }
-
-    if (!prompt || prompt.trim() === "") {
       section.classList.add("hidden");
       return;
     }
@@ -363,9 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (copyPromptBtn) {
     copyPromptBtn.addEventListener("click", () => {
       const text = document.getElementById("promptBox").textContent;
-      navigator.clipboard.writeText(text).then(() => {
-        alert("Prompt copied!");
-      });
+      navigator.clipboard.writeText(text).then(() => alert("Prompt copied!"));
     });
   }
 });
