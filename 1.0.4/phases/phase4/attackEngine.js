@@ -2,42 +2,68 @@ const fs = require("fs");
 const path = require("path");
 const mapAttack = require("./attackMapper");
 
+const MIN_CONFIDENCE = 0.6;
+
+const SKIP_FILE_PATTERNS = [
+  /phases[\\/]phase\d/i,
+  /fixes[\\/]/i,
+  /attacks[\\/]/i,
+  /node_modules[\\/]/i,
+  /\.test\.[jt]s$/i,
+  /\.spec\.[jt]s$/i,
+];
+
+function isInternalFile(filePath) {
+  return SKIP_FILE_PATTERNS.some(pattern => pattern.test(filePath));
+}
+
 console.log("Phase 4 Module Loading...");
 
 function attackEngine(input) {
   console.log("Phase 4 Running...");
-  console.log("Reading Phase 8 output:", input);
 
   let raw = input;
 
   if (typeof input === "string") {
-    console.log("Checking if path exists...", fs.existsSync(input));
-
     if (!fs.existsSync(input)) {
-      console.error("ERROR: Phase 8 output file not found:", input);
+      console.error("ERROR: Input file not found:", input);
       process.exit(1);
     }
-
     raw = JSON.parse(fs.readFileSync(input, "utf-8"));
   }
 
-  let enhancedIssues = [];
+  let allIssues = [];
+
   if (Array.isArray(raw)) {
-    enhancedIssues = raw;
+    allIssues = raw;
+  } else if (raw.allIssues && Array.isArray(raw.allIssues)) {
+    allIssues = raw.allIssues;
   } else if (raw.enhancedIssues && Array.isArray(raw.enhancedIssues)) {
-    enhancedIssues = raw.enhancedIssues;
-  } else if (raw.results) {
-    enhancedIssues = raw.results;
+    allIssues = raw.enhancedIssues;
+  } else if (raw.results && Array.isArray(raw.results)) {
+    for (const r of raw.results) {
+      if (Array.isArray(r.issues)) {
+        allIssues.push(...r.issues);
+      } else if (r.file && r.type) {
+        allIssues.push(r);
+      }
+    }
   }
 
-  console.log("Phase 8 output loaded. Processing", enhancedIssues.length, "enhanced issues...");
+  const filtered = allIssues.filter(issue => {
+    const confidence = typeof issue.confidence === "number" ? issue.confidence : 0.5;
+    if (confidence < MIN_CONFIDENCE) return false;
+    if (issue.file && isInternalFile(issue.file)) return false;
+    return true;
+  });
+
+  console.log(`After filtering: ${filtered.length} real issues (removed ${allIssues.length - filtered.length} false positives)`);
 
   const fileMap = {};
-  for (const issue of enhancedIssues) {
-    if (!fileMap[issue.file]) {
-      fileMap[issue.file] = [];
-    }
-    fileMap[issue.file].push(issue);
+  for (const issue of filtered) {
+    const key = issue.file || "unknown";
+    if (!fileMap[key]) fileMap[key] = [];
+    fileMap[key].push(issue);
   }
 
   const results = [];
@@ -46,8 +72,6 @@ function attackEngine(input) {
     const attacks = [];
     const seen = new Set();
 
-    console.log("Processing file:", fileName);
-
     for (const issue of issues) {
       const attackModule = mapAttack(issue);
       if (!attackModule) continue;
@@ -55,52 +79,32 @@ function attackEngine(input) {
       const result = attackModule(issue, { file: fileName });
       if (!result) continue;
 
-      if (!seen.has(result.type)) {
+      result.success = (issue.confidence || 0.5) >= 0.8;
+
+      if (issue.code || issue.source) {
+        result.vulnerableCode = (issue.code || issue.source).slice(0, 300);
+      }
+
+      if (issue.line) result.line = issue.line;
+
+      const dedupKey = `${result.type}-${issue.line || 0}`;
+      if (!seen.has(dedupKey)) {
         attacks.push(result);
-        seen.add(result.type);
+        seen.add(dedupKey);
       }
     }
 
     if (attacks.length > 0) {
-      console.log(`Generated ${attacks.length} attack simulations`);
+      results.push({ file: fileName, attacks });
     }
-
-    results.push({
-      file: fileName,
-      attacks
-    });
   }
 
   const outputPath = `outputs/phase4_${Date.now()}.json`;
+  fs.mkdirSync("outputs", { recursive: true });
   fs.writeFileSync(outputPath, JSON.stringify(results, null, 2));
 
-  console.log("Phase 4 completed:", outputPath);
-  console.log("Total attacks simulated:", results.reduce((sum, r) => sum + r.attacks.length, 0));
-
+  console.log("Phase 4 complete:", outputPath);
   return outputPath;
-}
-
-if (require.main === module) {
-  const outputDir = path.join(__dirname, "../../outputs");
-
-  if (!fs.existsSync(outputDir)) {
-    console.error("Outputs directory not found. Run phase1, phase2, phase3, and phase8 first.");
-    process.exit(1);
-  }
-
-  const phase8Files = fs.readdirSync(outputDir)
-    .filter(f => f.includes("phase8_") && f.endsWith(".json"))
-    .sort()
-    .reverse();
-
-  if (phase8Files.length === 0) {
-    console.error("No Phase 8 output found. Run phase1, phase2, phase3, and phase8 first.");
-    process.exit(1);
-  }
-
-  const latestPhase8 = path.join(outputDir, phase8Files[0]);
-  console.log("Using latest Phase 8 output:", phase8Files[0]);
-  attackEngine(latestPhase8);
 }
 
 module.exports = attackEngine;

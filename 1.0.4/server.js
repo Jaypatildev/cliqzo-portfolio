@@ -11,6 +11,7 @@ const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
 const cookieParser = require("cookie-parser");
+const scanRateLimiter = require("./scanRateLimiter");
 
 const app = express();
 
@@ -315,7 +316,7 @@ function generateBasicFix(issue) {
   }
 }
 
-app.post("/scan", scanLimiter, async (req, res) => {
+app.post("/scan", scanRateLimiter, async (req, res) => {
   let tempDir = null;
 
   try {
