@@ -1,6 +1,27 @@
 const fs = require("fs");
 const path = require("path");
 
+function getFixGuidance(type) {
+  const map = {
+    SQLI:               `- Use parameterized queries: db.query("SELECT * FROM users WHERE id = ?", [id])\n- Validate and parse input type before use\n- Never concatenate user input into SQL strings`,
+    XSS:                `- Escape all user input before inserting into HTML\n- Use escapeHtml() or a templating engine that auto-escapes\n- Validate and limit input length`,
+    NO_AUTH:            `- Add requireAuth middleware before route handler\n- Check req.user or req.session.userId\n- Return 401 if not authenticated`,
+    NO_RATE_LIMIT:      `- Add express-rate-limit middleware to this route\n- Set max 5-10 attempts per 15 minute window\n- Return 429 when exceeded`,
+    HARDCODED_SECRET:   `- Move secret to .env file\n- Access via process.env.SECRET_NAME\n- Add .env to .gitignore immediately\n- Rotate the exposed secret`,
+    WEAK_AUTH:          `- Fix auth function to actually verify session or token\n- return !!(req.session?.userId || req.user?.id)\n- Never hardcode return true in auth checks`,
+    CORS_MISCONFIG:     `- Replace wildcard with specific allowed origins array\n- Never use origin: "*" with authenticated endpoints`,
+    IDOR:               `- Verify resource.userId === req.user.id after fetching\n- Return 403 if ownership check fails\n- Never trust client-provided IDs for access control`,
+    PATH_TRAVERSAL:     `- Use path.basename() to strip directory components\n- Verify resolved path starts with allowed base dir\n- Never pass raw user input to fs functions`,
+    FILE_UPLOAD:        `- Validate file extension against allowlist\n- Check MIME type and file size\n- Store outside web root`,
+    SSRF:               `- Validate URL against allowlist of trusted hosts\n- Block private IP ranges and metadata endpoints`,
+    CSRF:               `- Add csurf middleware for CSRF token validation\n- Verify token on every POST/PUT/DELETE`,
+    EVAL:               `- Remove eval() entirely\n- Use JSON.parse() for data, mathjs for expressions`,
+    OPEN_REDIRECT:      `- Validate redirect URL against allowlist\n- Use relative paths for internal redirects`,
+    MISSING_VALIDATION: `- Validate input type, length and format before use\n- Return 400 with clear error if validation fails`,
+  };
+  return map[type] || `- Validate input\n- Add authorization checks\n- Use secure patterns`;
+}
+
 function generatePrompt(data) {
   const directIssues = Array.isArray(data.allIssues)
     ? data.allIssues
@@ -100,10 +121,14 @@ SECURITY ISSUES
         if (seen.has(key)) return;
         seen.add(key);
 
-        let severity = issue.severity;
-        if (!severity && issue.confidence >= 0.85) severity = "High";
-        else if (!severity && issue.confidence >= 0.6) severity = "Medium";
-        else if (!severity) severity = "Low";
+        const severityMap = {
+          SQLI: "HIGH", XSS: "HIGH", REACT_XSS: "HIGH", NO_AUTH: "HIGH",
+          NO_RATE_LIMIT: "HIGH", HARDCODED_SECRET: "HIGH", WEAK_AUTH: "HIGH",
+          SSRF: "HIGH", CSRF: "HIGH", CORS_MISCONFIG: "HIGH", IDOR: "HIGH",
+          PATH_TRAVERSAL: "HIGH", FILE_UPLOAD: "HIGH", EVAL: "HIGH",
+          OPEN_REDIRECT: "MEDIUM", MISSING_VALIDATION: "MEDIUM"
+        };
+        const severity = severityMap[issue.type] || issue.severity || "MEDIUM";
 
         let problemText = "";
 
@@ -132,6 +157,20 @@ SECURITY ISSUES
 - State-changing endpoint appears exposed
 - No anti-CSRF token protection found
 - Elevated confidence risk`;
+        } else if (issue.type === "NO_AUTH") {
+          problemText = `Missing authentication on sensitive route:\n- Route accessible without any login or session check\n- Any unauthenticated user can access this endpoint`;
+        } else if (issue.type === "NO_RATE_LIMIT") {
+          problemText = `Missing rate limiting on sensitive endpoint:\n- No throttling on login/auth/OTP endpoint\n- Allows unlimited brute force attempts`;
+        } else if (issue.type === "HARDCODED_SECRET") {
+          problemText = `Hardcoded secret or API key in source code:\n- Credential visible to anyone with repo access\n- Must be moved to environment variables immediately`;
+        } else if (issue.type === "WEAK_AUTH") {
+          problemText = `Authentication function always returns true:\n- Auth check completely bypassed\n- Any request treated as authenticated`;
+        } else if (issue.type === "CORS_MISCONFIG") {
+          problemText = `Wildcard CORS origin configured:\n- Any domain can make credentialed requests\n- Enables cross-origin data theft`;
+        } else if (issue.type === "PATH_TRAVERSAL") {
+          problemText = `Path traversal vulnerability:\n- User input used in file path without sanitization\n- Attacker can read files outside intended directory`;
+        } else if (issue.type === "SSRF") {
+          problemText = `Server-Side Request Forgery:\n- User controls URL in server-side HTTP request\n- Attacker can access internal services and cloud metadata`;
         } else {
           problemText = "Security vulnerability due to unsafe handling of user input.";
         }
@@ -153,9 +192,7 @@ Technical Details:
 - Sink: ${(issue.dangerousSink ?? issue.context?.dangerousSink) || "N/A"}
 
 Fix Guidance:
-- Validate input
-- Add authorization checks
-- Use secure patterns (parameterized queries, escaping, etc.)
+${getFixGuidance(issue.type)}
 
 ----------------------------------
 `;
