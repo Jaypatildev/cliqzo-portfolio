@@ -23,85 +23,205 @@ function getLatestPhase6File() {
 }
 
 function generatePrompt(data) {
-  const files = data.results || [];
-  const summary = data.summary || {};
-  const affectedFiles = files.filter(fileObj => fileObj.fixes && fileObj.fixes.length > 0);
+  // Handle both array and object input shapes
+  const issues = Array.isArray(data) ? data : (data.results || data.enhancedIssues || []);
+
+  // Group issues by file
+  const fileMap = {};
+  for (const issue of issues) {
+    const key = issue.file || "unknown";
+    if (!fileMap[key]) fileMap[key] = [];
+    fileMap[key].push(issue);
+  }
+
+  const affectedFiles = Object.entries(fileMap);
+  const totalIssues = issues.length;
+
+  if (affectedFiles.length === 0) {
+    return `You are an elite senior security engineer reviewing a project that has passed automated security scanning.
+
+----------------------------------
+
+RESULT: NO VULNERABILITIES DETECTED
+Total Issues: 0
+
+----------------------------------
+
+YOUR TASK:
+Review the code and ensure the following security standards are maintained:
+
+RULES TO FOLLOW:
+- Never use string concatenation in SQL queries — always use parameterized queries
+- Always escape or sanitize user input before rendering in HTML
+- Every sensitive route (/admin, /dashboard, /profile, /settings) must have authentication middleware
+- Never hardcode secrets, API keys or passwords — use process.env
+- All login, register, OTP and password reset endpoints must have rate limiting
+- Validate all user inputs for type, length and format before processing
+- File uploads must validate extension, MIME type and file size
+- CORS must never use wildcard origin with authenticated endpoints
+- All state-changing endpoints (POST, PUT, DELETE) must be protected from CSRF
+- Authentication functions must never return true unconditionally
+
+FINAL TASK:
+Confirm the code follows all the above rules.
+If any violation is found, fix it and return the corrected file.
+If everything is clean, return: "Code is secure and follows all rules."`;
+  }
 
   let prompt = "";
 
   prompt += `You are an elite senior security engineer.\n`;
   prompt += `Your task is to fix ALL security vulnerabilities in the project.\n\n`;
 
-  prompt += `IMPORTANT:\n`;
-  prompt += `You will be given security issues and partial code snippets.\n\n`;
-  prompt += `You MUST:\n`;
-  prompt += `- Reconstruct the FULL file\n`;
-  prompt += `- Apply ALL fixes\n`;
-  prompt += `- Keep existing functionality unchanged\n`;
-  prompt += `- Ensure code is secure and production-ready\n\n`;
-
+  prompt += `----------------------------------\n\n`;
+  prompt += `SUMMARY:\n`;
+  prompt += `Total Issues: ${totalIssues}\n\n`;
   prompt += `----------------------------------\n\n`;
 
   prompt += `RULES:\n`;
-  prompt += `- Do NOT break functionality\n`;
   prompt += `- Fix ALL vulnerabilities\n`;
+  prompt += `- Do NOT break functionality\n`;
   prompt += `- Use best security practices\n`;
   prompt += `- Validate ALL inputs\n`;
-  prompt += `- Use parameterized queries\n`;
-  prompt += `- Prevent XSS, CSRF, SQL Injection, IDOR\n`;
-  prompt += `- Add authentication & authorization checks\n`;
-  prompt += `- DO NOT explain anything\n`;
+  prompt += `- Prevent SQL Injection, XSS, IDOR, etc.\n`;
+  prompt += `- Add authentication if missing\n`;
   prompt += `- ONLY return code\n\n`;
 
   prompt += `----------------------------------\n\n`;
 
   prompt += `OUTPUT FORMAT (STRICT):\n\n`;
-  affectedFiles.forEach(fileObj => {
-    prompt += `--- ${fileObj.file} ---\n`;
+  affectedFiles.forEach(([fileName, _]) => {
+    prompt += `--- ${fileName} ---\n`;
     prompt += `<full fixed code>\n\n`;
   });
-  prompt += `(Repeat for all files)\n\n`;
 
-  prompt += `----------------------------------\n\n`;
+  // Include full file content for context
+  affectedFiles.forEach(([fileName, fileIssues]) => {
+    const fullCode = fileIssues[0]?.code || fileIssues[0]?.source || "";
+    if (fullCode) {
+      prompt += `FULL FILE CONTENT\n${fullCode}\n\n`;
+    }
+  });
 
+  prompt += `\n----------------------------------\n\n`;
   prompt += `SECURITY ISSUES\n`;
   prompt += `----------------------------------\n\n`;
 
-  affectedFiles.forEach(fileObj => {
-    prompt += `FILE: ${fileObj.file}\n\n`;
+  affectedFiles.forEach(([fileName, fileIssues]) => {
+    prompt += `FILE: ${fileName}\n\n`;
 
-    fileObj.fixes.forEach(fix => {
+    fileIssues.forEach(issue => {
+      const type = issue.type || "UNKNOWN";
+      const severity = getAccurateSeverity(type, issue.severity);
+      const description = getAccurateDescription(type, issue);
+      const fixGuidance = getFixGuidance(type, issue);
+      const vulnerableCode = issue.code || issue.source || "";
+
       prompt += `Issue:\n`;
-      prompt += `Type: ${fix.type}\n`;
-      prompt += `Severity: ${fix.severity}\n\n`;
+      prompt += `Type: ${type}\n`;
+      prompt += `Severity: ${severity}\n\n`;
 
-      prompt += `Problem:\n${fix.issue}\n\n`;
+      prompt += `Problem:\n${description}\n\n`;
 
-      prompt += `Vulnerable Code:\n${fix.before}\n\n`;
-
-      prompt += `Fix Guidance:\n`;
-      prompt += `${fix.explanation}\n`;
-
-      if (fix.after) {
-        prompt += `\nSecure Fix Example:\n${fix.after}\n`;
+      if (vulnerableCode) {
+        prompt += `Technical Details:\n`;
+        prompt += `- Source: ${vulnerableCode.slice(0, 300)}\n`;
+        prompt += `- Line: ${issue.line || "unknown"}\n`;
+        prompt += `- User Input: ${issue.userInput ?? issue.sanitized === false}\n`;
+        prompt += `- Sanitized: ${issue.sanitized ?? false}\n`;
+        prompt += `- Parameterized: ${issue.parameterized ?? false}\n`;
+        prompt += `- Sink: ${issue.sink || "N/A"}\n\n`;
       }
 
+      prompt += `Fix Guidance:\n${fixGuidance}\n`;
       prompt += `\n----------------------------------\n\n`;
     });
   });
 
   prompt += `SUMMARY:\n`;
-  prompt += `Total Issues: ${summary.totalFixes || 0}\n`;
-  prompt += `Critical: ${summary.critical || 0}\n`;
-  prompt += `High: ${summary.high || 0}\n`;
-  prompt += `Medium: ${summary.medium || 0}\n`;
-  prompt += `Low: ${summary.low || 0}\n\n`;
+  prompt += `Total Issues: ${totalIssues}\n\n`;
 
   prompt += `FINAL TASK:\n`;
   prompt += `Return COMPLETE fixed code for ALL files using the specified format.\n`;
   prompt += `DO NOT include explanations.\n`;
 
   return prompt;
+}
+
+// Accurate severity per type — no more wrong MEDIUM on HIGH issues
+function getAccurateSeverity(type, fallback) {
+  const map = {
+    SQLI:               "HIGH",
+    XSS:                "HIGH",
+    REACT_XSS:          "HIGH",
+    DOM_XSS:            "HIGH",
+    EVAL:               "HIGH",
+    NO_AUTH:            "HIGH",
+    IDOR:               "HIGH",
+    PATH_TRAVERSAL:     "HIGH",
+    FILE_UPLOAD:        "HIGH",
+    HARDCODED_SECRET:   "HIGH",
+    WEAK_AUTH:          "HIGH",
+    SSRF:               "HIGH",
+    CSRF:               "HIGH",
+    CORS_MISCONFIG:     "HIGH",
+    NO_RATE_LIMIT:      "HIGH",
+    OPEN_REDIRECT:      "MEDIUM",
+    URL_INJECTION:      "MEDIUM",
+    MISSING_VALIDATION: "MEDIUM",
+  };
+  return map[type] || fallback || "MEDIUM";
+}
+
+// Accurate problem description per issue type
+function getAccurateDescription(type, issue) {
+  const line = issue.line ? `line ${issue.line}` : "an unknown line";
+  const source = (issue.code || issue.source || "").slice(0, 150);
+
+  const map = {
+    SQLI: `SQL Injection vulnerability detected:\n- Raw user input is directly used in database query\n- No parameterization found\n- High confidence risk`,
+    XSS: `Cross-Site Scripting vulnerability detected:\n- Untrusted input flows into HTML rendering sink\n- No sanitization or escaping found\n- Elevated confidence risk`,
+    REACT_XSS: `React XSS via dangerouslySetInnerHTML:\n- Unescaped user content rendered directly into DOM\n- Attacker can inject and execute arbitrary scripts`,
+    NO_AUTH: `Missing authentication on sensitive route:\n- Route accessible without any login or session check\n- Any unauthenticated user can access this endpoint`,
+    NO_RATE_LIMIT: `Missing rate limiting on sensitive endpoint:\n- No throttling on login/auth/OTP endpoint\n- Allows unlimited brute force attempts`,
+    HARDCODED_SECRET: `Hardcoded secret or API key in source code:\n- Credential is visible to anyone with code or repo access\n- Should be moved to environment variables immediately`,
+    WEAK_AUTH: `Authentication function always returns true:\n- Auth check is completely bypassed\n- Any request is treated as authenticated`,
+    CORS_MISCONFIG: `Wildcard CORS origin configured:\n- Any domain can make credentialed requests to this API\n- Enables cross-origin data theft`,
+    IDOR: `Insecure Direct Object Reference:\n- Object accessed by ID without ownership verification\n- Attacker can access other users' data by changing ID`,
+    PATH_TRAVERSAL: `Path traversal vulnerability:\n- User input used in file path without sanitization\n- Attacker can read files outside intended directory`,
+    FILE_UPLOAD: `Unsafe file upload handling:\n- No file type or size validation\n- Attacker can upload malicious executable files`,
+    SSRF: `Server-Side Request Forgery:\n- User controls URL used in server-side HTTP request\n- Attacker can access internal services and cloud metadata`,
+    CSRF: `Cross-Site Request Forgery:\n- State-changing endpoint lacks CSRF token protection\n- Attacker can forge requests on behalf of authenticated users`,
+    EVAL: `Dangerous eval() with user input:\n- User-controlled string executed as code\n- Allows remote code execution`,
+    OPEN_REDIRECT: `Open redirect vulnerability:\n- User controls redirect destination URL\n- Used for phishing and malware distribution`,
+    MISSING_VALIDATION: `Missing input validation:\n- User input used without type, length or format checks\n- Can lead to downstream injection or logic bypass`,
+  };
+
+  return map[type] || `Security vulnerability detected at ${line}:\n- ${source}`;
+}
+
+// Specific fix guidance per type
+function getFixGuidance(type, issue) {
+  const map = {
+    SQLI:               `- Use parameterized queries: db.query("SELECT * FROM users WHERE id = ?", [id])\n- Validate and parse input type before use\n- Never concatenate user input into SQL strings`,
+    XSS:                `- Escape all user input before inserting into HTML\n- Use escapeHtml() or a templating engine that auto-escapes\n- Validate and limit input length`,
+    REACT_XSS:          `- Avoid dangerouslySetInnerHTML\n- If needed, sanitize with DOMPurify first\n- Never pass raw user input into __html`,
+    NO_AUTH:            `- Add requireAuth middleware before route handler\n- Check req.user or req.session.userId\n- Return 401 if not authenticated`,
+    NO_RATE_LIMIT:      `- Add express-rate-limit middleware to this route\n- Set max 5-10 attempts per 15 minute window\n- Return 429 with retry-after header when exceeded`,
+    HARDCODED_SECRET:   `- Move secret to .env file\n- Access via process.env.SECRET_NAME\n- Add .env to .gitignore immediately\n- Rotate the exposed secret`,
+    WEAK_AUTH:          `- Fix auth function to actually verify session or token\n- return !!(req.session?.userId || req.user?.id)\n- Never hardcode return true in auth checks`,
+    CORS_MISCONFIG:     `- Replace wildcard with specific allowed origins array\n- Set credentials: true only with explicit origins\n- Never use origin: "*" with authenticated endpoints`,
+    IDOR:               `- After fetching resource, verify resource.userId === req.user.id\n- Return 403 if ownership check fails\n- Never trust client-provided IDs for access control`,
+    PATH_TRAVERSAL:     `- Use path.basename() to strip directory components\n- Resolve full path and verify it starts with allowed base dir\n- Never pass raw user input to fs functions`,
+    FILE_UPLOAD:        `- Validate file extension against allowlist\n- Check MIME type, not just extension\n- Limit file size\n- Store outside web root`,
+    SSRF:               `- Validate URL against allowlist of trusted hosts\n- Block private IP ranges and metadata endpoints\n- Never make HTTP requests to user-controlled URLs`,
+    CSRF:               `- Add csurf middleware for CSRF token validation\n- Include token in all state-changing forms\n- Verify token server-side on every POST/PUT/DELETE`,
+    EVAL:               `- Remove eval() entirely\n- Use JSON.parse() for data, mathjs for expressions\n- Never execute user-provided strings as code`,
+    OPEN_REDIRECT:      `- Validate redirect URL against allowlist of trusted domains\n- Use relative paths for internal redirects\n- Return 400 if URL not in allowlist`,
+    MISSING_VALIDATION: `- Validate input type, length and format before use\n- Return 400 with clear error if validation fails\n- Use parseInt, trim, regex match as appropriate`,
+  };
+
+  return map[type] || `- Validate input\n- Add authorization checks\n- Use secure patterns (parameterized queries, escaping, etc.)`;
 }
 
 function runPromptGenerator(inputFile) {
