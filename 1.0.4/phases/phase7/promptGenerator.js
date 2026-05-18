@@ -134,7 +134,7 @@ If everything is clean, return: "Code is secure and follows all rules."`;
         prompt += `Technical Details:\n`;
         prompt += `- Source: ${vulnerableCode.slice(0, 300)}\n`;
         prompt += `- Line: ${issue.line || "unknown"}\n`;
-        prompt += `- User Input: ${issue.userInput ?? issue.sanitized === false}\n`;
+        prompt += `- User Input: ${issue.userInput !== undefined ? issue.userInput : "Yes (from req.body/query/params)"}\n`;
         prompt += `- Sanitized: ${issue.sanitized ?? false}\n`;
         prompt += `- Parameterized: ${issue.parameterized ?? false}\n`;
         prompt += `- Sink: ${issue.sink || "N/A"}\n\n`;

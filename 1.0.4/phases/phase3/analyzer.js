@@ -27,7 +27,7 @@ const SOURCES = [
  
 const RESPONSE_SINKS = new Set(["send", "json", "end"]);
 const DB_SINKS = new Set(["query", "execute", "run", "find", "findOne", "findByPk"]);
-const FILE_WRITE_SINKS = new Set(["writeFile", "writeFileSync"]);
+const FILE_WRITE_SINKS = new Set(["writeFile", "writeFileSync", "mv"]);
 const FILE_READ_SINKS = new Set(["readFile", "readFileSync"]);
  
 // Broader validation detection patterns
@@ -379,8 +379,32 @@ function analyzeFile(file, globalMap) {
     });
   }
 
+  // --- File Upload without validation ---
+  const FILE_MV_PATTERN = /\.mv\s*\(|req\.files/i;
+  const FILE_VALIDATION_PATTERN = /mimetype|allowedTypes|allowedExt|fileFilter|\.size|maxSize|\.name\.split|path\.extname/i;
+  if (FILE_MV_PATTERN.test(content) && !FILE_VALIDATION_PATTERN.test(content)) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (FILE_MV_PATTERN.test(line)) {
+        pushIssue({
+          type: "FILE_UPLOAD",
+          line: idx + 1,
+          file: file.path,
+          code: line.trim(),
+          source: line.trim(),
+          message: "File moved or saved without type/size validation — malicious upload risk",
+          sink: "file_mv",
+          sanitized: false,
+          parameterized: false,
+          confidence: 0.9
+        });
+      }
+    });
+  }
+
   // --- Clickjacking Detection ---
-  if ((/app\.use|express\(/.test(content)) && !CLICKJACKING_SAFE_PATTERNS.test(content)) {
+  const isMainAppFile = /app\.listen\s*\(|createServer\s*\(|module\.exports\s*=\s*app/.test(content);
+  if (isMainAppFile && !CLICKJACKING_SAFE_PATTERNS.test(content)) {
     pushIssue({
       type: "CLICKJACKING",
       line: 1,
@@ -702,7 +726,36 @@ function analyzeFile(file, globalMap) {
           }
         }
       }
- 
+
+      // SSRF detection — user-controlled URL passed to fetch/axios
+      if (
+        (callee.type === "Identifier" && callee.name === "fetch") ||
+        (callee.type === "MemberExpression" &&
+          callee.object &&
+          callee.object.type === "Identifier" &&
+          callee.object.name === "axios")
+      ) {
+        const arg = node.arguments && node.arguments[0];
+        if (arg && isTaintedExpression(arg, variableMap)) {
+          const argCode = content.slice(arg.start, arg.end);
+          const hasAllowlist = /allowedHosts|allowlist|TRUSTED_|startsWith.*https/.test(argCode);
+          if (!hasAllowlist) {
+            pushIssue({
+              type: "SSRF",
+              line: node.loc?.start?.line || 0,
+              file: file.path,
+              code: content.slice(node.start, node.end),
+              source: content.slice(node.start, node.end),
+              message: "User-controlled URL passed to server-side HTTP request — SSRF risk",
+              sink: "fetch",
+              sanitized: false,
+              parameterized: false,
+              confidence: 0.88
+            });
+          }
+        }
+      }
+
       // Route handler checks (auth, IDOR, rate limiting)
       if (
         callee.type === "MemberExpression" &&
@@ -719,13 +772,16 @@ function analyzeFile(file, globalMap) {
         const routePath = node.arguments[0].value;
         const handlerArg = node.arguments[node.arguments.length - 1];
         if (!handlerArg) return;
- 
+
         const handlerCode = content.slice(handlerArg.start, handlerArg.end);
- 
+
         // Auth check on sensitive routes
+        // Never flag login/auth endpoints as missing auth — they ARE the auth
+        const isAuthExemptRoute = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i.test(routePath);
         const isAuthSensitive =
+          !isAuthExemptRoute &&
           /admin|dashboard|profile|account|user\/:id|settings|private/i.test(routePath);
- 
+
         if (isAuthSensitive) {
           const hasAuthCheck = AUTH_CHECK_PATTERNS.test(handlerCode) ||
             AUTH_CHECK_PATTERNS.test(content.slice(
@@ -785,6 +841,36 @@ function analyzeFile(file, globalMap) {
               parameterized: false,
               confidence: 0.85
             });
+          }
+        }
+
+        // CSRF detection — POST/PUT/DELETE route without csrf middleware
+        if (
+          callee.type === "MemberExpression" &&
+          callee.object?.type === "Identifier" &&
+          (callee.object.name === "app" || callee.object.name === "router") &&
+          callee.property?.type === "Identifier" &&
+          ["post", "put", "delete", "patch"].includes(callee.property.name) &&
+          node.arguments?.[0]?.type === "StringLiteral"
+        ) {
+          const csrfRoutePath = node.arguments[0].value;
+          const isAuthExempt = /(login|logout|register|signup|signin|callback|oauth|verify)/i.test(csrfRoutePath);
+          if (!isAuthExempt) {
+            const hasCsrf = /csurf|csrfToken|csrf|_csrf|x-csrf/i.test(content);
+            if (!hasCsrf) {
+              pushIssue({
+                type: "CSRF",
+                line: node.loc?.start?.line || 0,
+                file: file.path,
+                code: content.slice(node.start, node.end),
+                source: content.slice(node.start, node.end),
+                message: `State-changing route "${csrfRoutePath}" has no CSRF token protection`,
+                sink: "route_handler",
+                sanitized: false,
+                parameterized: false,
+                confidence: 0.8
+              });
+            }
           }
         }
       }
