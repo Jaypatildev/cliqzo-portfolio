@@ -13,6 +13,12 @@ const corsMisconfig = require("./attacks/corsMisconfig");
 const missingVal    = require("./attacks/missingValidation");
 const weakAuth      = require("./attacks/weakAuth");
 const hardcoded     = require("./attacks/hardcodedSecrets");
+const xxe           = require("./attacks/xxe");
+const insecureDeserialization = require("./attacks/insecureDeserialization");
+const clickjacking  = require("./attacks/clickjacking");
+const cookieTheft   = require("./attacks/cookieTheft");
+const dos           = require("./attacks/dos");
+const mitm          = require("./attacks/mitm");
 
 module.exports = function mapAttack(issue) {
   switch (issue.type) {
@@ -58,6 +64,18 @@ module.exports = function mapAttack(issue) {
       return weakAuth;
     case "HARDCODED_SECRET":
       return hardcoded;
+    case "XXE":
+      return xxe;
+    case "INSECURE_DESERIALIZATION":
+      return insecureDeserialization;
+    case "CLICKJACKING":
+      return clickjacking;
+    case "COOKIE_THEFT":
+      return cookieTheft;
+    case "DOS":
+      return dos;
+    case "MITM":
+      return mitm;
     default:
       return null;
   }

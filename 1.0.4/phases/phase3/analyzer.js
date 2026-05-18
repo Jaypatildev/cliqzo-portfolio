@@ -53,6 +53,15 @@ const HARDCODED_SECRET_PATTERNS = /(?:password|secret|api_?key|token|auth|creden
  
 // Patterns for weak auth
 const WEAK_AUTH_PATTERNS = /return\s+true\s*;?\s*\/\/.*auth|isAuth.*=.*function.*return\s+true|always\s+returns?\s+true/i;
+const XXE_PATTERNS = /libxmljs\.parseXml|xml2js|DOMParser|parseXML|XMLParser|sax\.createParser/i;
+const XXE_SAFE_PATTERNS = /noent\s*:\s*false|nonet\s*:\s*true|processEntities\s*:\s*false/i;
+const DESERIALIZATION_PATTERNS = /require\(['"](node-serialize|serialize-javascript|phpjs)['"]\)|\.unserialize\(|\.deserialize\(|JSON\.parse\(.+eval/i;
+const CLICKJACKING_SAFE_PATTERNS = /X-Frame-Options|frame-ancestors|frameguard/i;
+const INSECURE_COOKIE_PATTERNS = /res\.cookie\s*\(/i;
+const SECURE_COOKIE_PATTERNS = /httpOnly\s*:\s*true.*secure\s*:\s*true|secure\s*:\s*true.*httpOnly\s*:\s*true/i;
+const HEAVY_ENDPOINT_PATTERNS = /app\.(get|post|put|patch|delete)\s*\(\s*['"`][^'"`]*\/(scan|export|upload|process|generate|report|convert|render|search|analyze|crawl|sync|build)/i;
+const HTTP_INSECURE_PATTERNS = /fetch\s*\(\s*['"`]http:\/\/|axios\.(get|post|put|delete|request)\s*\(\s*['"`]http:\/\/|http\.request\s*\(|http\.get\s*\(|http\.post\s*\(/i;
+const HSTS_SAFE_PATTERNS = /helmet\.hsts|Strict-Transport-Security|app\.use\(helmet\(/i;
  
 function baseSeverity(type) {
   const map = {
@@ -73,7 +82,13 @@ function baseSeverity(type) {
     HARDCODED_SECRET: "HIGH",
     WEAK_AUTH: "HIGH",
     SSRF: "HIGH",
-    CSRF: "HIGH"
+    CSRF: "HIGH",
+    XXE: "HIGH",
+    INSECURE_DESERIALIZATION: "HIGH",
+    CLICKJACKING: "MEDIUM",
+    COOKIE_THEFT: "HIGH",
+    DOS: "HIGH",
+    MITM: "HIGH"
   };
   return map[type] || "LOW";
 }
@@ -318,6 +333,130 @@ function analyzeFile(file, globalMap) {
             confidence: 0.95
           });
         }
+      }
+    });
+  }
+
+  // --- XXE Detection ---
+  if (XXE_PATTERNS.test(content) && !XXE_SAFE_PATTERNS.test(content)) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (XXE_PATTERNS.test(line)) {
+        pushIssue({
+          type: "XXE",
+          line: idx + 1,
+          file: file.path,
+          code: line.trim(),
+          source: line.trim(),
+          message: "XML parser used without disabling external entities — XXE injection possible",
+          sink: "xml_parser",
+          sanitized: false,
+          parameterized: false,
+          confidence: 0.88
+        });
+      }
+    });
+  }
+
+  // --- Insecure Deserialization Detection ---
+  if (DESERIALIZATION_PATTERNS.test(content)) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (DESERIALIZATION_PATTERNS.test(line)) {
+        pushIssue({
+          type: "INSECURE_DESERIALIZATION",
+          line: idx + 1,
+          file: file.path,
+          code: line.trim(),
+          source: line.trim(),
+          message: "Unsafe deserialization library or call detected — remote code execution risk",
+          sink: "deserialize",
+          sanitized: false,
+          parameterized: false,
+          confidence: 0.85
+        });
+      }
+    });
+  }
+
+  // --- Clickjacking Detection ---
+  if ((/app\.use|express\(/.test(content)) && !CLICKJACKING_SAFE_PATTERNS.test(content)) {
+    pushIssue({
+      type: "CLICKJACKING",
+      line: 1,
+      file: file.path,
+      code: "Missing X-Frame-Options or CSP frame-ancestors header",
+      source: "missing_header",
+      message: "No clickjacking protection header found in Express app setup",
+      sink: "http_header",
+      sanitized: false,
+      parameterized: false,
+      confidence: 0.8
+    });
+  }
+
+  // --- Cookie Theft Detection ---
+  if (INSECURE_COOKIE_PATTERNS.test(content)) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (INSECURE_COOKIE_PATTERNS.test(line)) {
+        const context = lines.slice(Math.max(0, idx - 1), Math.min(lines.length, idx + 5)).join("\n");
+        if (!SECURE_COOKIE_PATTERNS.test(context)) {
+          pushIssue({
+            type: "COOKIE_THEFT",
+            line: idx + 1,
+            file: file.path,
+            code: line.trim(),
+            source: line.trim(),
+            message: "Cookie set without HttpOnly and Secure flags — vulnerable to cookie theft",
+            sink: "cookie",
+            sanitized: false,
+            parameterized: false,
+            confidence: 0.87
+          });
+        }
+      }
+    });
+  }
+
+  // --- DoS Detection ---
+  if (HEAVY_ENDPOINT_PATTERNS.test(content) && !hasRateLimit) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (HEAVY_ENDPOINT_PATTERNS.test(line)) {
+        pushIssue({
+          type: "DOS",
+          line: idx + 1,
+          file: file.path,
+          code: line.trim(),
+          source: line.trim(),
+          message: "Heavy public endpoint lacks rate limiting — denial-of-service risk",
+          sink: "route_handler",
+          sanitized: false,
+          parameterized: false,
+          confidence: 0.8
+        });
+      }
+    });
+  }
+
+  // --- MitM Detection ---
+  if (HTTP_INSECURE_PATTERNS.test(content) && !HSTS_SAFE_PATTERNS.test(content)) {
+    const lines = content.split("\n");
+    lines.forEach((line, idx) => {
+      if (HTTP_INSECURE_PATTERNS.test(line)) {
+        pushIssue({
+          type: "MITM",
+          line: idx + 1,
+          file: file.path,
+          code: line.trim(),
+          source: line.trim(),
+          message: "Insecure HTTP used in server-side request — traffic can be intercepted",
+          sink: "http_request",
+          sanitized: false,
+          parameterized: false,
+          confidence: 0.82
+        });
       }
     });
   }

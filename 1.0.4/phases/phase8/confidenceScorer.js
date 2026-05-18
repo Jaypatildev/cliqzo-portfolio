@@ -10,7 +10,13 @@ function scoreIssue(issue) {
     PATH_TRAVERSAL: "HIGH",
     NO_AUTH: "HIGH",
     IDOR: "HIGH",
-    MISSING_VALIDATION: "LOW"
+    MISSING_VALIDATION: "LOW",
+    XXE: "HIGH",
+    INSECURE_DESERIALIZATION: "HIGH",
+    CLICKJACKING: "MEDIUM",
+    COOKIE_THEFT: "HIGH",
+    DOS: "HIGH",
+    MITM: "HIGH"
   };
 
   let score = 0.5;

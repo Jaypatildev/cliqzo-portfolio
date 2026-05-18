@@ -311,6 +311,18 @@ function generateBasicFix(issue) {
       return "Use environment variables instead of hardcoded secrets.";
     case "WEAK_AUTH":
       return "Fix authentication logic to properly verify credentials.";
+    case "XXE":
+      return "Disable external entities and network access in XML parsers.";
+    case "INSECURE_DESERIALIZATION":
+      return "Avoid unsafe deserialize or unserialize calls on untrusted input.";
+    case "CLICKJACKING":
+      return "Set X-Frame-Options and CSP frame-ancestors headers.";
+    case "COOKIE_THEFT":
+      return "Set cookies with HttpOnly, Secure, and SameSite flags.";
+    case "DOS":
+      return "Add rate limiting and body size limits to heavy or public endpoints.";
+    case "MITM":
+      return "Use HTTPS only and add HSTS to prevent traffic interception.";
     default:
       return "Apply secure coding practices and validate input.";
   }

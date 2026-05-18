@@ -4,6 +4,12 @@ const idorFix = require("./fixes/idorFix");
 const fileUploadFix = require("./fixes/fileUploadFix");
 const evalFix = require("./fixes/evalFix");
 const urlFix = require("./fixes/urlFix");
+const xxeFix = require("./fixes/xxeFix");
+const deserializationFix = require("./fixes/deserializationFix");
+const clickjackingFix = require("./fixes/clickjackingFix");
+const cookieTheftFix = require("./fixes/cookieTheftFix");
+const dosFix = require("./fixes/dosFix");
+const mitmFix = require("./fixes/mitmFix");
 const defaultFix = require("./fixes/defaultFix");
 
 function mapFix(issue) {
@@ -27,6 +33,24 @@ function mapFix(issue) {
 
     case "URL_INJECTION":
       return urlFix(issue);
+
+    case "XXE":
+      return xxeFix(issue);
+
+    case "INSECURE_DESERIALIZATION":
+      return deserializationFix(issue);
+
+    case "CLICKJACKING":
+      return clickjackingFix(issue);
+
+    case "COOKIE_THEFT":
+      return cookieTheftFix(issue);
+
+    case "DOS":
+      return dosFix(issue);
+
+    case "MITM":
+      return mitmFix(issue);
 
     default:
       return defaultFix(issue);

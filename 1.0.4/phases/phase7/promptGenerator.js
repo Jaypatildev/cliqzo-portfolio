@@ -61,6 +61,13 @@ RULES TO FOLLOW:
 - CORS must never use wildcard origin with authenticated endpoints
 - All state-changing endpoints (POST, PUT, DELETE) must be protected from CSRF
 - Authentication functions must never return true unconditionally
+- XML parsers must disable external entities and network access
+- Never deserialize untrusted input with unsafe libraries
+- Set X-Frame-Options or CSP frame-ancestors to prevent clickjacking
+- Always set HttpOnly, Secure, and SameSite on cookies
+- Apply rate limiting and payload limits to heavy endpoints
+- Enforce HTTPS and HSTS; never use http:// in server-side requests
+- Flag open redirects and unsafe DNS lookups when they enable phishing or spoofing
 
 FINAL TASK:
 Confirm the code follows all the above rules.
@@ -169,6 +176,12 @@ function getAccurateSeverity(type, fallback) {
     OPEN_REDIRECT:      "MEDIUM",
     URL_INJECTION:      "MEDIUM",
     MISSING_VALIDATION: "MEDIUM",
+    XXE:                "HIGH",
+    INSECURE_DESERIALIZATION: "HIGH",
+    CLICKJACKING:       "MEDIUM",
+    COOKIE_THEFT:       "HIGH",
+    DOS:                "HIGH",
+    MITM:               "HIGH",
   };
   return map[type] || fallback || "MEDIUM";
 }
@@ -195,6 +208,12 @@ function getAccurateDescription(type, issue) {
     EVAL: `Dangerous eval() with user input:\n- User-controlled string executed as code\n- Allows remote code execution`,
     OPEN_REDIRECT: `Open redirect vulnerability:\n- User controls redirect destination URL\n- Used for phishing and malware distribution`,
     MISSING_VALIDATION: `Missing input validation:\n- User input used without type, length or format checks\n- Can lead to downstream injection or logic bypass`,
+    XXE: `XML External Entity injection detected:\n- XML parser may resolve external entities or fetch remote content\n- Attacker can read files or probe internal services`,
+    INSECURE_DESERIALIZATION: `Unsafe deserialization detected:\n- Untrusted data is passed into unserialize/deserialize logic\n- May trigger code execution or prototype pollution`,
+    CLICKJACKING: `Clickjacking protection missing:\n- No X-Frame-Options or frame-ancestors policy found\n- Attacker can embed the app in an iframe and steal clicks`,
+    COOKIE_THEFT: `Cookie security flags missing:\n- Cookies are set without HttpOnly, Secure, or SameSite\n- Session data may be stolen or abused by injected scripts`,
+    DOS: `Denial-of-Service risk detected:\n- Heavy or public endpoint lacks rate limiting or payload limits\n- Attackers can exhaust CPU, memory, or downstream resources`,
+    MITM: `Man-in-the-middle risk detected:\n- Server-side requests use HTTP or app lacks HSTS protection\n- Traffic can be intercepted or modified in transit`,
   };
 
   return map[type] || `Security vulnerability detected at ${line}:\n- ${source}`;
@@ -219,6 +238,12 @@ function getFixGuidance(type, issue) {
     EVAL:               `- Remove eval() entirely\n- Use JSON.parse() for data, mathjs for expressions\n- Never execute user-provided strings as code`,
     OPEN_REDIRECT:      `- Validate redirect URL against allowlist of trusted domains\n- Use relative paths for internal redirects\n- Return 400 if URL not in allowlist`,
     MISSING_VALIDATION: `- Validate input type, length and format before use\n- Return 400 with clear error if validation fails\n- Use parseInt, trim, regex match as appropriate`,
+    XXE:                `- Disable external entities and DTD processing in your XML parser\n- Use noent: false and nonet: true where supported\n- Reject untrusted XML when possible`,
+    INSECURE_DESERIALIZATION: `- Never deserialize untrusted data with node-serialize or similar libraries\n- Prefer JSON.parse with schema validation\n- Avoid eval-based parsing entirely`,
+    CLICKJACKING:       `- Add X-Frame-Options: DENY or SAMEORIGIN\n- Add Content-Security-Policy frame-ancestors 'none' or 'self'\n- Use helmet.frameguard if available`,
+    COOKIE_THEFT:       `- Set httpOnly, secure, and sameSite flags on every session cookie\n- Configure express-session cookie settings centrally\n- Never expose session cookies to JavaScript`,
+    DOS:                `- Add rate limiting to heavy and public endpoints\n- Add body size limits and pagination where needed\n- Cache expensive operations and reject abusive traffic`,
+    MITM:               `- Enforce HTTPS and redirect HTTP to HTTPS in production\n- Set HSTS with helmet.hsts or the Strict-Transport-Security header\n- Never make server-side requests to http:// URLs`,
   };
 
   return map[type] || `- Validate input\n- Add authorization checks\n- Use secure patterns (parameterized queries, escaping, etc.)`;
