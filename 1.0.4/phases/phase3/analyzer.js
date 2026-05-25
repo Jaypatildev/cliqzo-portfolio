@@ -319,33 +319,6 @@ function analyzeFile(file, globalMap) {
     });
   }
 
-  // Check for CSRF — state-changing routes without any CSRF protection
-  const hasCsrf = /csurf|csrfToken|csrf|_csrf|x-csrf/i.test(content);
-  if (!hasCsrf && /app\.(post|put|delete|patch)\s*\(/.test(content)) {
-    const csrfLines = content.split("\n");
-    const csrfExemptRoutes = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i;
-    csrfLines.forEach((line, idx) => {
-      const routeMatch = line.match(/app\.(post|put|delete|patch)\s*\(\s*['"`]([^'"`]+)['"`]/);
-      if (routeMatch) {
-        const routePath = routeMatch[2];
-        if (!csrfExemptRoutes.test(routePath)) {
-          pushIssue({
-            type: "CSRF",
-            line: idx + 1,
-            file: file.path,
-            code: line.trim(),
-            source: line.trim(),
-            message: `State-changing route "${routePath}" has no CSRF token protection`,
-            sink: "route_handler",
-            sanitized: false,
-            parameterized: false,
-            confidence: 0.8
-          });
-        }
-      }
-    });
-  }
- 
   // Check for weak auth (function always returns true)
   if (/function\s+\w*[Aa]uth\w*|isAuthenticated|checkAuth/.test(content)) {
     const lines = content.split("\n");
@@ -809,7 +782,8 @@ function analyzeFile(file, globalMap) {
 
         const handlerCode = content.slice(handlerArg.start, handlerArg.end);
 
-        // Auth check on sensitive routes - never flag login/register/auth endpoints
+        // Auth check on sensitive routes
+        // Never flag login/auth endpoints as missing auth — they ARE the auth
         const isAuthExemptRoute = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i.test(routePath);
         const isAuthSensitive =
           !isAuthExemptRoute &&
@@ -877,35 +851,6 @@ function analyzeFile(file, globalMap) {
           }
         }
 
-        // CSRF detection — POST/PUT/DELETE route without csrf middleware
-        if (
-          callee.type === "MemberExpression" &&
-          callee.object?.type === "Identifier" &&
-          (callee.object.name === "app" || callee.object.name === "router") &&
-          callee.property?.type === "Identifier" &&
-          ["post", "put", "delete", "patch"].includes(callee.property.name) &&
-          node.arguments?.[0]?.type === "StringLiteral"
-        ) {
-          const csrfRoutePath = node.arguments[0].value;
-          const isAuthExempt = /(login|logout|register|signup|signin|callback|oauth|verify)/i.test(csrfRoutePath);
-          if (!isAuthExempt) {
-            const hasCsrf = /csurf|csrfToken|csrf|_csrf|x-csrf/i.test(content);
-            if (!hasCsrf) {
-              pushIssue({
-                type: "CSRF",
-                line: node.loc?.start?.line || 0,
-                file: file.path,
-                code: content.slice(node.start, node.end),
-                source: content.slice(node.start, node.end),
-                message: `State-changing route "${csrfRoutePath}" has no CSRF token protection`,
-                sink: "route_handler",
-                sanitized: false,
-                parameterized: false,
-                confidence: 0.8
-              });
-            }
-          }
-        }
       }
     },
  
