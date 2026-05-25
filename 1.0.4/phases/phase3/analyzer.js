@@ -46,7 +46,7 @@ const AUTH_CHECK_PATTERNS = /isAuthenticated|req\.user|authorize|authMiddleware|
 const RATE_LIMIT_PATTERNS = /rateLimit|limiter|throttle|slowDown|express-rate-limit/i;
  
 // Patterns for CORS misconfiguration
-const CORS_WILDCARD_PATTERNS = /Access-Control-Allow-Origin['":\s]*\*|cors\(\)|origin:\s*['"`]\*['"`]/i;
+const CORS_WILDCARD_PATTERNS = /Access-Control-Allow-Origin['":\s,]*\*|cors\(\)|origin:\s*['"`]\*['"`]/i;
  
 // Patterns for hardcoded secrets
 const HARDCODED_SECRET_PATTERNS = /(?:password|secret|api_?key|token|auth|credential)\s*[:=]\s*['"`][a-zA-Z0-9!@#$%^&*()_+\-=]{6,}['"`]/i;
@@ -276,6 +276,12 @@ function analyzeFile(file, globalMap) {
       if (HARDCODED_SECRET_PATTERNS.test(line)) {
         // Skip if it's using environment variables
         if (/process\.env|process\["env"\]/.test(line)) return;
+        // Skip response objects - token in res.json() is not a secret
+        if (/res\.(json|send|end)\s*\(/.test(line)) return;
+        // Skip comment lines
+        if (/^\s*(\/\/|\/\*|\*)/.test(line)) return;
+        // Skip switch/case labels
+        if (/^\s*case\s+['"`A-Z_]+['"`]/.test(line)) return;
         pushIssue({
           type: "HARDCODED_SECRET",
           line: idx + 1,
@@ -309,6 +315,33 @@ function analyzeFile(file, globalMap) {
           parameterized: false,
           confidence: 0.95
         });
+      }
+    });
+  }
+
+  // Check for CSRF — state-changing routes without any CSRF protection
+  const hasCsrf = /csurf|csrfToken|csrf|_csrf|x-csrf/i.test(content);
+  if (!hasCsrf && /app\.(post|put|delete|patch)\s*\(/.test(content)) {
+    const csrfLines = content.split("\n");
+    const csrfExemptRoutes = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i;
+    csrfLines.forEach((line, idx) => {
+      const routeMatch = line.match(/app\.(post|put|delete|patch)\s*\(\s*['"`]([^'"`]+)['"`]/);
+      if (routeMatch) {
+        const routePath = routeMatch[2];
+        if (!csrfExemptRoutes.test(routePath)) {
+          pushIssue({
+            type: "CSRF",
+            line: idx + 1,
+            file: file.path,
+            code: line.trim(),
+            source: line.trim(),
+            message: `State-changing route "${routePath}" has no CSRF token protection`,
+            sink: "route_handler",
+            sanitized: false,
+            parameterized: false,
+            confidence: 0.8
+          });
+        }
       }
     });
   }
@@ -402,8 +435,9 @@ function analyzeFile(file, globalMap) {
     });
   }
 
-  // --- Clickjacking Detection ---
-  const isMainAppFile = /app\.listen\s*\(|createServer\s*\(|module\.exports\s*=\s*app/.test(content);
+  // --- Clickjacking Detection --- only fire on main app or entry files
+  const isMainAppFile = /app\.listen\s*\(|createServer\s*\(|module\.exports\s*=\s*app/.test(content) ||
+    (file.path && /(server|app|index)\.(js|ts)$/.test(file.path));
   if (isMainAppFile && !CLICKJACKING_SAFE_PATTERNS.test(content)) {
     pushIssue({
       type: "CLICKJACKING",
@@ -775,8 +809,7 @@ function analyzeFile(file, globalMap) {
 
         const handlerCode = content.slice(handlerArg.start, handlerArg.end);
 
-        // Auth check on sensitive routes
-        // Never flag login/auth endpoints as missing auth — they ARE the auth
+        // Auth check on sensitive routes - never flag login/register/auth endpoints
         const isAuthExemptRoute = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i.test(routePath);
         const isAuthSensitive =
           !isAuthExemptRoute &&
