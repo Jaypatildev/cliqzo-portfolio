@@ -186,9 +186,9 @@ ${problemText}
 Technical Details:
 - Source: ${issue.source || "Unknown"}
 - Line: ${issue.line || "N/A"}
-- User Input: ${issue.userInput ?? issue.context?.userInput}
-- Sanitized: ${issue.sanitized ?? issue.context?.sanitized}
-- Parameterized: ${issue.parameterized ?? issue.context?.parameterized}
+- User Input: ${issue.userInput !== undefined ? issue.userInput : issue.context?.userInput !== undefined ? issue.context.userInput : "Yes (from req.body/query/params)"}
+- Sanitized: ${issue.sanitized !== undefined ? issue.sanitized : issue.context?.sanitized !== undefined ? issue.context.sanitized : false}
+- Parameterized: ${issue.parameterized !== undefined ? issue.parameterized : issue.context?.parameterized !== undefined ? issue.context.parameterized : false}
 - Sink: ${(issue.dangerousSink ?? issue.context?.dangerousSink) || "N/A"}
 
 Fix Guidance:
