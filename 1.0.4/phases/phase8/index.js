@@ -163,7 +163,6 @@ function runIntelligencePhase(inputPath) {
 
       filteredIssues = filteredIssues.filter(issue => {
         if (issue.confidence < 0.5) return false;
-        if (issue.type === "CSRF") return false;
         return true;
       });
 

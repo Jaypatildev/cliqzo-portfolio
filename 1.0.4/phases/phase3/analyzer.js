@@ -43,7 +43,7 @@ const PARAMETERIZED_PATTERNS = /\?\s*,|\$\d+|db\.(query|execute)\s*\(\s*['"`][^'
 const AUTH_CHECK_PATTERNS = /isAuthenticated|req\.user|authorize|authMiddleware|checkAuth|requireAdmin|verifyToken|passport|jwt\.verify|session\.user|Bearer/i;
  
 // Patterns for rate limiting
-const RATE_LIMIT_PATTERNS = /rateLimit|limiter|throttle|slowDown|express-rate-limit/i;
+const RATE_LIMIT_PATTERNS = /rateLimit\s*\(|new\s+RateLimit|express-rate-limit|slowDown\s*\(|throttle\s*\(/i;
  
 // Patterns for CORS misconfiguration
 const CORS_WILDCARD_PATTERNS = /Access-Control-Allow-Origin['":\s,]*\*|cors\(\)|origin:\s*['"`]\*['"`]/i;
@@ -56,7 +56,7 @@ const WEAK_AUTH_PATTERNS = /return\s+true\s*;?\s*\/\/.*auth|isAuth.*=.*function.
 const XXE_PATTERNS = /libxmljs\.parseXml|xml2js|DOMParser|parseXML|XMLParser|sax\.createParser/i;
 const XXE_SAFE_PATTERNS = /noent\s*:\s*false|nonet\s*:\s*true|processEntities\s*:\s*false/i;
 const DESERIALIZATION_PATTERNS = /require\(['"](node-serialize|serialize-javascript|phpjs)['"]\)|\.unserialize\(|\.deserialize\(|JSON\.parse\(.+eval/i;
-const CLICKJACKING_SAFE_PATTERNS = /X-Frame-Options|frame-ancestors|frameguard/i;
+const CLICKJACKING_SAFE_PATTERNS = /res\.setHeader.*X-Frame-Options|helmet|frameguard\(\)|frame-ancestors/i;
 const INSECURE_COOKIE_PATTERNS = /res\.cookie\s*\(/i;
 const SECURE_COOKIE_PATTERNS = /httpOnly\s*:\s*true.*secure\s*:\s*true|secure\s*:\s*true.*httpOnly\s*:\s*true/i;
 const HEAVY_ENDPOINT_PATTERNS = /app\.(get|post|put|patch|delete)\s*\(\s*['"`][^'"`]*\/(scan|export|upload|process|generate|report|convert|render|search|analyze|crawl|sync|build)/i;
@@ -774,7 +774,7 @@ function analyzeFile(file, globalMap) {
         ["get", "post", "put", "delete", "patch"].includes(callee.property.name) &&
         node.arguments &&
         node.arguments[0] &&
-        node.arguments[0].type === "StringLiteral"
+        (node.arguments[0].type === "StringLiteral" || node.arguments[0].type === "Literal")
       ) {
         const routePath = node.arguments[0].value;
         const handlerArg = node.arguments[node.arguments.length - 1];
@@ -848,6 +848,28 @@ function analyzeFile(file, globalMap) {
               parameterized: false,
               confidence: 0.85
             });
+          }
+        }
+
+        // CSRF detection
+        if (["post", "put", "delete", "patch"].includes(callee.property.name)) {
+          const csrfExempt = /(login|logout|register|signup|signin|callback|oauth|verify|forgot|reset)/i.test(routePath);
+          if (!csrfExempt) {
+            const hasCsrf = /require.*csrf|csurf\(\)|csrfToken\(\)|csrf\(\)|app\.use.*csrf/i.test(content);
+            if (!hasCsrf) {
+              pushIssue({
+                type: "CSRF",
+                line: node.loc?.start?.line || 0,
+                file: file.path,
+                code: content.slice(node.start, node.end),
+                source: content.slice(node.start, node.end),
+                message: `State-changing route "${routePath}" has no CSRF token protection`,
+                sink: "route_handler",
+                sanitized: false,
+                parameterized: false,
+                confidence: 0.8
+              });
+            }
           }
         }
 
