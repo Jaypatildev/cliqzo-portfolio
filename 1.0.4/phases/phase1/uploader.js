@@ -5,7 +5,7 @@ const crypto = require("crypto");
 console.log("🚀 Phase 1 Module Loading...");
 
 const ALLOWED_EXT = [".html", ".js", ".ts", ".py", ".css", ".json"];
-const IGNORE_FOLDERS = ["node_modules", ".git", "dist", "build", "__pycache__"];
+const IGNORE_FOLDERS = ["node_modules", ".git", "dist", "build", "__pycache__", "outputs", "test_project", "patch.js"];
 
 // Always use absolute path for outputs
 const OUTPUTS_DIR = path.join(__dirname, "../../outputs");
