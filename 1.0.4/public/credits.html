@@ -11,8 +11,45 @@
   <meta property="og:url" content="https://cliqzo.in/credits.html">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/e/e4/Twitter_Verified_Badge.svg" />
+  <link rel="canonical" href="https://cliqzo.in/credits.html">
   <link rel="stylesheet" href="/style.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://cliqzo.in/#organization",
+        "name": "Cliqzo",
+        "url": "https://cliqzo.in",
+        "founder": [
+          { "@id": "https://cliqzo.in/credits.html#jay-patil" },
+          { "@id": "https://cliqzo.in/credits.html#chinmay-kadam" }
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://cliqzo.in/credits.html#jay-patil",
+        "name": "Jay Patil",
+        "jobTitle": "Founder & Primary Developer",
+        "description": "Jay Patil is the founder and primary developer of Cliqzo. He built the Cliqzo platform and handles its technical implementation and deployment.",
+        "worksFor": { "@id": "https://cliqzo.in/#organization" },
+        "sameAs": [
+          "https://www.instagram.com/jay_51911/"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://cliqzo.in/credits.html#chinmay-kadam",
+        "name": "Chinmay Kadam",
+        "jobTitle": "Co-founder",
+        "description": "Chinmay Kadam is the co-founder of Cliqzo, primarily responsible for business development, sales, management, and growth.",
+        "worksFor": { "@id": "https://cliqzo.in/#organization" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <nav class="navbar">
@@ -50,20 +87,20 @@
         </section>
 
         <section class="team-grid">
-          <div class="team-card">
+          <div class="team-card" id="jay-patil">
             <div class="avatar">👨‍💻</div>
             <h3>Jay Patil</h3>
-            <span class="badge">Founder</span>
-            <p>Engineering & Product</p>
+            <span class="badge">Founder & Primary Developer</span>
+            <p>Builds and deploys Cliqzo's technology</p>
             <div class="socials">
               <a href="#">X (Twitter)</a> · <a href="#">GitHub</a>
             </div>
           </div>
-          <div class="team-card">
+          <div class="team-card" id="chinmay-kadam">
             <div class="avatar">🚀</div>
             <h3>Chinmay Kadam</h3>
             <span class="badge">Co-Founder</span>
-            <p>Design & Operations</p>
+            <p>Business development, sales & growth</p>
             <div class="socials">
               <a href="#">X (Twitter)</a> · <a href="#">GitHub</a>
             </div>
@@ -133,3 +170,5 @@
   <script src="/app.js"></script>
 </body>
 </html>
+
+
