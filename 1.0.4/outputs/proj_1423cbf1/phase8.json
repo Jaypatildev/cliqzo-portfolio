@@ -1,0 +1,14 @@
+{
+  "projectId": "proj_1423cbf1",
+  "timestamp": "2026-05-27T10:02:19.858Z",
+  "summary": {
+    "totalIssues": 0,
+    "filesAnalyzed": 0,
+    "highConfidenceIssues": 0,
+    "mediumConfidenceIssues": 0,
+    "lowConfidenceIssues": 0
+  },
+  "files": [],
+  "allIssues": [],
+  "enhancedIssues": []
+}

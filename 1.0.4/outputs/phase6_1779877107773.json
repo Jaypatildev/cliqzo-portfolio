@@ -1,0 +1,319 @@
+[
+  {
+    "type": "HARDCODED_SECRET",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 13,
+    "code": "const apiKey = \"sk-abc123supersecretkey9999\";",
+    "message": "Hardcoded secret or credential detected in source code",
+    "confidence": 0.9
+  },
+  {
+    "type": "HARDCODED_SECRET",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 14,
+    "code": "const dbPassword = \"admin@1234\";",
+    "message": "Hardcoded secret or credential detected in source code",
+    "confidence": 0.9
+  },
+  {
+    "type": "CORS_MISCONFIG",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 75,
+    "code": "res.setHeader(\"Access-Control-Allow-Origin\", \"*\");",
+    "message": "Wildcard CORS origin detected — allows any domain to access this API",
+    "confidence": 0.95
+  },
+  {
+    "type": "WEAK_AUTH",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 44,
+    "code": "return true; // auth check",
+    "message": "Authentication function always returns true — auth is bypassed",
+    "confidence": 0.95
+  },
+  {
+    "type": "XXE",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 8,
+    "code": "const xml2js = require(\"xml2js\");",
+    "message": "XML parser used without disabling external entities — XXE injection possible",
+    "fix": "const libxml = require(\"libxmljs\");\n\nconst doc = libxml.parseXml(xmlString, {\n  noent: false,\n  nonet: true\n});\n\n// If you use another parser, keep external entities and network access disabled.\n// Reject untrusted XML whenever possible.",
+    "strategy": "disable_xxe",
+    "confidence": 0.88
+  },
+  {
+    "type": "XXE",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 102,
+    "code": "const parser = new xml2js.Parser();",
+    "message": "XML parser used without disabling external entities — XXE injection possible",
+    "fix": "const libxml = require(\"libxmljs\");\n\nconst doc = libxml.parseXml(xmlString, {\n  noent: false,\n  nonet: true\n});\n\n// If you use another parser, keep external entities and network access disabled.\n// Reject untrusted XML whenever possible.",
+    "strategy": "disable_xxe",
+    "confidence": 0.88
+  },
+  {
+    "type": "INSECURE_DESERIALIZATION",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 7,
+    "code": "const serialize = require(\"node-serialize\");",
+    "message": "Unsafe deserialization library or call detected — remote code execution risk",
+    "fix": "// Never deserialize untrusted data with unsafe libraries.\n// Prefer JSON.parse plus schema validation.\n\nconst data = JSON.parse(req.body.data);\n\nif (!data || typeof data.userId !== \"string\") {\n  return res.status(400).json({ error: \"Invalid payload\" });\n}\n\n// Validate structure before using the parsed object.",
+    "strategy": "safe_deserialization",
+    "confidence": 0.85
+  },
+  {
+    "type": "INSECURE_DESERIALIZATION",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 111,
+    "code": "const obj = serialize.unserialize(data);",
+    "message": "Unsafe deserialization library or call detected — remote code execution risk",
+    "fix": "// Never deserialize untrusted data with unsafe libraries.\n// Prefer JSON.parse plus schema validation.\n\nconst data = JSON.parse(req.body.data);\n\nif (!data || typeof data.userId !== \"string\") {\n  return res.status(400).json({ error: \"Invalid payload\" });\n}\n\n// Validate structure before using the parsed object.",
+    "strategy": "safe_deserialization",
+    "confidence": 0.85
+  },
+  {
+    "type": "FILE_UPLOAD",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 87,
+    "code": "const file = req.files.upload;",
+    "message": "File moved or saved without type/size validation — malicious upload risk",
+    "fix": "\nconst safeName = path.basename(filename);\nconst uploadPath = path.join(__dirname, \"uploads\", safeName);\n",
+    "strategy": "sanitize_filename",
+    "confidence": 0.9
+  },
+  {
+    "type": "FILE_UPLOAD",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 88,
+    "code": "file.mv(\"/uploads/\" + file.name);",
+    "message": "File moved or saved without type/size validation — malicious upload risk",
+    "fix": "\nconst safeName = path.basename(filename);\nconst uploadPath = path.join(__dirname, \"uploads\", safeName);\n",
+    "strategy": "sanitize_filename",
+    "confidence": 0.9
+  },
+  {
+    "type": "COOKIE_THEFT",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 120,
+    "code": "res.cookie(\"session\", token);",
+    "message": "Cookie set without HttpOnly and Secure flags — vulnerable to cookie theft",
+    "fix": "res.cookie(\"session\", token, {\n  httpOnly: true,\n  secure: true,\n  sameSite: \"strict\",\n  maxAge: 7 * 24 * 60 * 60 * 1000\n});\n\n// For express-session:\napp.use(session({\n  secret: process.env.SESSION_SECRET,\n  resave: false,\n  saveUninitialized: false,\n  cookie: {\n    httpOnly: true,\n    secure: process.env.NODE_ENV === \"production\",\n    sameSite: \"strict\"\n  }\n}));",
+    "strategy": "secure_cookies",
+    "confidence": 0.87
+  },
+  {
+    "type": "MITM",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 133,
+    "code": "fetch(\"http://internal-api.company.com/data\")",
+    "message": "Insecure HTTP used in server-side request — traffic can be intercepted",
+    "fix": "const helmet = require(\"helmet\");\n\napp.use(helmet.hsts({\n  maxAge: 31536000,\n  includeSubDomains: true,\n  preload: true\n}));\n\nif (process.env.NODE_ENV === \"production\") {\n  app.use((req, res, next) => {\n    if (req.headers[\"x-forwarded-proto\"] !== \"https\") {\n      return res.redirect(301, \"https://\" + req.headers.host + req.url);\n    }\n    next();\n  });\n}\n\n// Always use https:// for server-side requests and never disable certificate checks.",
+    "strategy": "enforce_https",
+    "confidence": 0.82
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 18,
+    "code": "id = req.query.id",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 25,
+    "code": "q = req.query.q",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "XSS",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 26,
+    "code": "res.send(\"<h1>Results for: \" + q + \"</h1>\")",
+    "message": "Unescaped user input reflected in HTTP response — XSS risk",
+    "confidence": 0.9
+  },
+  {
+    "type": "NO_AUTH",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 30,
+    "code": "app.get(\"/api/user/:id\", (req, res) => {\n  const id = req.params.id;\n  db.query(\"SELECT * FROM users WHERE id = \" + id, (err, result) => {\n    res.json(result);\n  });\n})",
+    "message": "Sensitive route \"/api/user/:id\" lacks authentication middleware",
+    "confidence": 0.85
+  },
+  {
+    "type": "IDOR",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 30,
+    "code": "app.get(\"/api/user/:id\", (req, res) => {\n  const id = req.params.id;\n  db.query(\"SELECT * FROM users WHERE id = \" + id, (err, result) => {\n    res.json(result);\n  });\n})",
+    "message": "Route \"/api/user/:id\" uses object ID without ownership check — IDOR risk",
+    "fix": "\nif (req.user.id !== requestedId) {\n  return res.status(403).send(\"forbidden\");\n}\n",
+    "strategy": "ownership_check",
+    "confidence": 0.85
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 31,
+    "code": "id = req.params.id",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "SQLI",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 32,
+    "code": "db.query(\"SELECT * FROM users WHERE id = \" + id, (err, result) => {\n    res.json(result);\n  })",
+    "message": "User input used in SQL query without parameterization — SQL injection risk",
+    "confidence": 0.95
+  },
+  {
+    "type": "NO_AUTH",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 38,
+    "code": "app.get(\"/admin/users\", (req, res) => {\n  res.json({ users: getAllUsers() });\n})",
+    "message": "Sensitive route \"/admin/users\" lacks authentication middleware",
+    "confidence": 0.85
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 56,
+    "code": "filename = req.query.name",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "PATH_TRAVERSAL",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 57,
+    "code": "fs.readFileSync(\"/uploads/\" + filename)",
+    "message": "Tainted data used in file read — path traversal risk",
+    "confidence": 0.9
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 63,
+    "code": "url = req.body.url",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "SSRF",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 64,
+    "code": "fetch(url)",
+    "message": "User-controlled URL passed to server-side HTTP request — SSRF risk",
+    "confidence": 0.88
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 69,
+    "code": "url = req.query.url",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "OPEN_REDIRECT",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 70,
+    "code": "res.redirect(url)",
+    "message": "User-controlled redirect URL — open redirect risk",
+    "confidence": 0.9
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 87,
+    "code": "file = req.files.upload",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "FILE_UPLOAD",
+    "severity": "HIGH",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 88,
+    "code": "file.mv(\"/uploads/\" + file.name)",
+    "message": "Tainted data used in file write — path traversal risk",
+    "fix": "\nconst safeName = path.basename(filename);\nconst uploadPath = path.join(__dirname, \"uploads\", safeName);\n",
+    "strategy": "sanitize_filename",
+    "confidence": 0.9
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 94,
+    "code": "username = req.body.username",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 95,
+    "code": "email = req.body.email",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 101,
+    "code": "xmlData = req.body.xml",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 110,
+    "code": "data = req.body.data",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  },
+  {
+    "type": "MISSING_VALIDATION",
+    "severity": "MEDIUM",
+    "file": "test_vulnerable_project\\test_vulnerable.js",
+    "line": 126,
+    "code": "code = req.body.code",
+    "message": "User input consumed without validation checks",
+    "confidence": 0.7
+  }
+]

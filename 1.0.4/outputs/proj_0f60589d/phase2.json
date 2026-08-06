@@ -1,0 +1,33 @@
+{
+  "projectId": "proj_0f60589d",
+  "totalFiles": 1,
+  "files": [
+    {
+      "path": "test_vulnerable.js",
+      "type": ".js",
+      "size": 3819,
+      "content": "// test_vulnerable.js\n// WARNING: This file is intentionally vulnerable — for testing only\n// DO NOT deploy this file\n\nconst express = require(\"express\");\nconst fs = require(\"fs\");\nconst serialize = require(\"node-serialize\");\nconst xml2js = require(\"xml2js\");\nconst app = express();\napp.use(express.json());\n\n// 1. HARDCODED SECRET\nconst apiKey = \"sk-abc123supersecretkey9999\";\nconst dbPassword = \"admin@1234\";\n\n// 2. SQL INJECTION\napp.get(\"/user\", (req, res) => {\n  const id = req.query.id;\n  const query = \"SELECT * FROM users WHERE id = '\" + id + \"'\";\n  db.query(query, (err, result) => res.json(result));\n});\n\n// 3. XSS\napp.get(\"/search\", (req, res) => {\n  const q = req.query.q;\n  res.send(\"<h1>Results for: \" + q + \"</h1>\");\n});\n\n// 4. IDOR\napp.get(\"/api/user/:id\", (req, res) => {\n  const id = req.params.id;\n  db.query(\"SELECT * FROM users WHERE id = \" + id, (err, result) => {\n    res.json(result);\n  });\n});\n\n// 5. NO AUTH — admin route with no middleware\napp.get(\"/admin/users\", (req, res) => {\n  res.json({ users: getAllUsers() });\n});\n\n// 6. WEAK AUTH — always returns true\nfunction isAuthenticated(req) {\n  return true; // auth check\n}\n\n// 7. CSRF — state-changing POST with no CSRF token\napp.post(\"/transfer\", (req, res) => {\n  const { to, amount } = req.body;\n  processTransfer(to, amount);\n  res.json({ success: true });\n});\n\n// 8. PATH TRAVERSAL\napp.get(\"/file\", (req, res) => {\n  const filename = req.query.name;\n  const content = fs.readFileSync(\"/uploads/\" + filename);\n  res.send(content);\n});\n\n// 9. SSRF\napp.post(\"/fetch-url\", (req, res) => {\n  const url = req.body.url;\n  fetch(url).then(r => r.text()).then(data => res.send(data));\n});\n\n// 10. OPEN REDIRECT\napp.get(\"/redirect\", (req, res) => {\n  const url = req.query.url;\n  res.redirect(url);\n});\n\n// 11. CORS MISCONFIGURATION\napp.use((req, res, next) => {\n  res.setHeader(\"Access-Control-Allow-Origin\", \"*\");\n  next();\n});\n\n// 12. NO RATE LIMIT — login endpoint with no limiter\napp.post(\"/login\", (req, res) => {\n  const { email, password } = req.body;\n  authenticateUser(email, password);\n});\n\n// 13. FILE UPLOAD — no validation\napp.post(\"/upload\", (req, res) => {\n  const file = req.files.upload;\n  file.mv(\"/uploads/\" + file.name);\n  res.json({ success: true });\n});\n\n// 14. MISSING VALIDATION\napp.post(\"/register\", (req, res) => {\n  const username = req.body.username;\n  const email = req.body.email;\n  createUser(username, email);\n});\n\n// 15. XXE — XML parser without disabling external entities\napp.post(\"/parse-xml\", (req, res) => {\n  const xmlData = req.body.xml;\n  const parser = new xml2js.Parser();\n  parser.parseString(xmlData, (err, result) => {\n    res.json(result);\n  });\n});\n\n// 16. INSECURE DESERIALIZATION\napp.post(\"/deserialize\", (req, res) => {\n  const data = req.body.data;\n  const obj = serialize.unserialize(data);\n  res.json(obj);\n});\n\n// 17. CLICKJACKING — no X-Frame-Options header anywhere in this file\n\n// 18. COOKIE THEFT — cookie without HttpOnly\napp.post(\"/set-session\", (req, res) => {\n  const token = generateToken();\n  res.cookie(\"session\", token);\n  res.json({ success: true });\n});\n\n// 19. DoS — heavy endpoint with no rate limiting\napp.post(\"/scan\", (req, res) => {\n  const code = req.body.code;\n  const result = heavyScanOperation(code);\n  res.json(result);\n});\n\n// 20. MitM — HTTP used in server-side request\napp.get(\"/proxy\", (req, res) => {\n  fetch(\"http://internal-api.company.com/data\")\n    .then(r => r.json())\n    .then(data => res.json(data));\n});\n\n// 21. BROKEN AUTH — brute forceable with no rate limit\napp.post(\"/admin/login\", (req, res) => {\n  const { username, password } = req.body;\n  if (username === \"admin\" && password === \"admin123\") {\n    res.json({ token: \"admin-token\" });\n  } else {\n    res.json({ error: \"Wrong credentials\" });\n  }\n});\n\napp.listen(3000);\n"
+    }
+  ],
+  "traces": [
+    {
+      "file": "test_vulnerable.js",
+      "imports": {
+        "express": "express",
+        "fs": "fs",
+        "serialize": "node-serialize",
+        "xml2js": "xml2js"
+      },
+      "exports": {},
+      "functions": [
+        {
+          "name": "isAuthenticated",
+          "params": [
+            "req"
+          ],
+          "file": "test_vulnerable.js"
+        }
+      ]
+    }
+  ]
+}
